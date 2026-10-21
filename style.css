@@ -109,7 +109,7 @@ body {
 .btn-salva-ordine {
   padding: 6px 10px;
   background: #8b00ff;
-  border: 1px solid #b45cff;
+  border: 1px solid #666;
   color: #fff;
   cursor: pointer;
   font-weight: bold;
@@ -142,17 +142,6 @@ body {
   color: #fff;
   font-size: 14px;
   font-weight: bold;
-}
-
-.btn-aggiungi-tutti-giorni {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 4px 8px;
-  background: #2a2a2a;
-  border: 1px solid #666;
-  color: #fff;
-  cursor: pointer;
-  font-size: 11px;
 }
 
 .col-giorno input[type="date"] {
@@ -199,6 +188,18 @@ body {
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.select-animato-trigger::after {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: "";
+  transform: translateY(-70%) rotate(45deg);
 }
 
 .selettore-data-agenda {
@@ -283,13 +284,13 @@ body {
 }
 
 .dip-row.destinazione-trascinamento {
-  border-top: 2px solid #8b00ff;
+  border-top: 2px solid #666;
 }
 
 /* Cella nome */
 .cell-nome {
   padding: 10px 8px;
-  color: #4da6ff;
+  color: #b45cff;
   font-weight: bold;
   font-size: 16px;
 }
@@ -297,7 +298,7 @@ body {
 .cell-nome input {
   background: none;
   border: none;
-  color: #4da6ff;
+  color: #b45cff;
   font-weight: bold;
   font-size: 16px;
   width: 100%;
@@ -316,7 +317,7 @@ body {
   display: none;
 }
 
-.dip-row[data-modifica="false"] .cell-nome input {
+.dip-row[data-modifica="false"] .cell-nome > input:not(.selezione-turno) {
   display: none;
 }
 
@@ -334,7 +335,7 @@ body {
 }
 
 .turno + .turno {
-  border-top: 1px solid #444;
+  border-top: 1px solid #383838;
 }
 
 .turno input {
@@ -468,26 +469,50 @@ body {
 }
 
 .azioni-dipendente {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
   margin-top: 8px;
+  width: max-content;
+  max-width: 100%;
 }
 
 .azioni-dipendente button {
-  padding: 5px 7px;
-  border: 1px solid #555;
-  color: #fff;
+  display: inline-flex;
+  flex: 0 0 28px;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
-  font-size: 12px;
+}
+
+#dipendenti .azioni-dipendente button[hidden] {
+  display: none;
+}
+
+#dipendenti .azioni-dipendente .btn-elimina {
+  margin-left: 10px;
+}
+
+.azioni-dipendente button img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .btn-modifica {
-  background: #2a2a2a;
+  background: transparent;
 }
 
 .btn-elimina {
-  background: #8b2020;
+  background: transparent;
 }
 
 .azioni-dipendente button:hover {
@@ -495,12 +520,15 @@ body {
 }
 
 .cell-tot .tot-valore {
-  display: block;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
   padding: 4px 0;
 }
 
 .cell-tot .tot-valore + .tot-valore {
-  border-top: 1px solid #444;
+  border-top: 1px solid #383838;
 }
 
 /* Bottone + aggiungi dipendente */
@@ -602,6 +630,13 @@ body {
   white-space: nowrap;
 }
 
+.riepilogo-table .riepilogo-separatore-totale {
+  width: 18px;
+  min-width: 18px;
+  padding: 0;
+  border: 0;
+}
+
 .riepilogo-table th {
   background: #2a2a2a;
   color: #ccc;
@@ -612,13 +647,6 @@ body {
   font-weight: bold;
 }
 
-.riepilogo-table .riepilogo-scroll-spacer {
-  width: max(0px, calc(100vw - 330px));
-  min-width: 0 !important;
-  padding: 0;
-  border: 0;
-}
-
 .riepilogo-nome-fisso {
   position: sticky;
   left: 0;
@@ -626,8 +654,9 @@ body {
   min-width: 125px !important;
   text-align: left !important;
   background: #1a1a1a !important;
-  color: #4da6ff;
+  color: #b45cff;
   font-weight: bold;
+  border-right: 2px solid #8b00ff !important;
 }
 
 .riepilogo-table th.riepilogo-nome-fisso {
@@ -642,6 +671,7 @@ body {
   background: #1a1a1a !important;
   color: #d4af37;
   font-weight: bold;
+  border-left: 2px solid #8b00ff !important;
 }
 
 .riepilogo-table th.riepilogo-totale-fisso {
@@ -714,19 +744,45 @@ body {
 }
 
 #dipendenti .dip-table {
-  width: 481px;
-  min-width: 481px;
-  max-width: 481px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
-#dipendenti .dip-row > .cell-orari {
-  width: 160px;
-  min-width: 160px;
+#dipendenti .dip-row > .cell-tot {
+  width: 16%;
+  min-width: 0;
 }
 
 .cell-tot .totali-valori,
 .cell-tot .tot-valore {
-  min-height: 24px;
+  min-height: 0;
+}
+
+.cell-tot .totali-valori {
+  display: grid;
+  align-content: start;
+  height: 100%;
+}
+
+.cell-tot .tot-valore {
+  color: #d4af37;
+}
+
+.cell-tot .tot-valore.totale-assenza {
+  color: #ff4d4d;
+}
+
+#agenda .cell-tot .tot-valore.totale-negativo {
+  color: #ff4d4d;
+}
+
+#dipendenti .dip-row > .cell-tot,
+#agenda .dip-row > .cell-tot {
+  height: auto;
+  min-height: 0;
+  align-self: stretch;
+  padding: 0;
 }
 
 .turno input {
@@ -743,7 +799,7 @@ body {
   overflow-x: auto;
   overflow-y: hidden;
   background: #1a1a1a;
-  border-top: 1px solid #555;
+  border-top: 1px solid #8b00ff;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
 }
@@ -845,7 +901,7 @@ body[data-tab="riepilogo"] #riepilogo {
   width: min(440px, 100%);
   padding: 18px;
   background: #1a1a1a;
-  border: 2px solid #8b00ff;
+  border: 2px solid #666;
   box-shadow: 0 8px 30px #000;
 }
 
@@ -882,7 +938,7 @@ body[data-tab="riepilogo"] #riepilogo {
 }
 
 .dettaglio-assenza-nome {
-  color: #4da6ff;
+  color: #b45cff;
   font-weight: bold;
 }
 
@@ -891,11 +947,12 @@ body[data-tab="riepilogo"] #riepilogo {
 }
 
 .agenda-motivazione-assenza {
-  flex-basis: 100%;
+  width: 100%;
   color: #ff4d4d !important;
   font-size: 13px !important;
   font-weight: bold;
-  text-align: left;
+  text-align: right;
+  transform: translateX(-5px);
 }
 
 .suggerimenti-intestazione {
@@ -931,7 +988,7 @@ body[data-tab="riepilogo"] #riepilogo {
 .nuovo-suggerimento-area button {
   padding: 6px 9px;
   background: #8b00ff;
-  border: 1px solid #b45cff;
+  border: 1px solid #666;
   color: #fff;
   cursor: pointer;
   font-weight: bold;
@@ -951,7 +1008,7 @@ body[data-tab="riepilogo"] #riepilogo {
 
 .suggerimento-testo,
 .suggerimento-elimina {
-  padding: 5px 8px;
+  padding: 5px 22px 5px 8px;
   border: 0;
   color: #fff;
   cursor: pointer;
@@ -973,7 +1030,7 @@ body[data-tab="riepilogo"] #riepilogo {
 }
 
 :root {
-  --header-height: calc(136px + env(safe-area-inset-top));
+  --header-height: calc(156px + env(safe-area-inset-top));
   --tabs-height: calc(92px + env(safe-area-inset-bottom));
 }
 
@@ -995,7 +1052,7 @@ body {
   z-index: 10;
   height: var(--header-height);
   display: grid;
-  grid-template-rows: 52px 64px;
+  grid-template-rows: 52px 84px;
   row-gap: 6px;
   justify-content: stretch;
   align-content: start;
@@ -1009,6 +1066,131 @@ body {
   align-items: center;
   justify-content: space-between;
   min-width: 0;
+}
+
+.dipendenti-giorno-sorgente {
+  display: none;
+}
+
+.app-header[data-tab="dipendenti"] .app-header-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-header[data-tab="dipendenti"] .app-brand {
+  grid-column: 1;
+}
+
+.app-header[data-tab="dipendenti"] .dipendenti-giorno-sorgente {
+  display: block;
+  grid-column: 2;
+}
+
+.app-header[data-tab="dipendenti"] .header-actions {
+  display: none;
+}
+
+.dipendenti-giorno-sorgente select {
+  width: 100%;
+  height: 38px;
+  padding: 5px 8px;
+  background: #2a2a2a;
+  border: 1px solid #666;
+  color: #fff;
+  font-size: 14px;
+}
+
+.dipendenti-giorno-sorgente > .select-animato {
+  width: 100%;
+  height: 38px;
+}
+
+.dipendenti-giorno-sorgente .select-animato-trigger {
+  height: 38px;
+  padding: 5px 22px 5px 8px;
+  background: #8b00ff;
+  border-color: #666;
+  font-size: 14px;
+}
+
+.select-animato {
+  position: relative;
+  min-width: 0;
+}
+
+.select-animato-trigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 5px 24px 5px 8px;
+  background: #2a2a2a;
+  border: 1px solid #666;
+  color: #fff;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.select-animato-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 40;
+  display: grid;
+  width: max(100%, 132px);
+  max-height: min(260px, 50vh);
+  overflow-y: auto;
+  padding: 4px;
+  background: #171717;
+  border: 1px solid #666;
+  border-radius: 6px;
+  box-shadow: 0 8px 18px rgb(0 0 0 / 60%);
+}
+
+.select-animato-menu[hidden] {
+  display: none;
+}
+
+.select-animato-menu.menu-in-apertura {
+  animation: menu-select-scende 0.38s cubic-bezier(.2, .8, .25, 1) both;
+}
+
+.select-animato-opzione {
+  min-height: 32px;
+  padding: 5px 8px;
+  background: transparent;
+  border: 0;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  animation: opzione-select-scende 0.3s ease-out both;
+  animation-delay: calc(var(--indice-opzione) * 28ms);
+}
+
+.select-animato-opzione[aria-selected="true"] {
+  background: #4b176e;
+  color: #fff;
+}
+
+.select-animato-opzione:hover,
+.select-animato-opzione:focus-visible {
+  background: #61208c;
+  outline: none;
+}
+
+@keyframes menu-select-scende {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes opzione-select-scende {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .app-brand img {
@@ -1041,7 +1223,7 @@ body {
   justify-self: end;
   padding: 5px 8px;
   background: #8b00ff;
-  border: 1px solid #b45cff;
+  border: 1px solid #666;
   color: #fff;
   cursor: pointer;
   font-weight: bold;
@@ -1058,17 +1240,10 @@ body {
   height: 46px;
   padding: 5px 8px;
   background: #8b00ff;
-  border: 1px solid #b45cff;
+  border: 1px solid #666;
   color: #fff;
   font-weight: bold;
   font-size: 12px;
-}
-
-.header-actions #btn-aggiungi-tutti-giorni {
-  margin: 0;
-  padding: 5px 8px;
-  font-size: 12px;
-  line-height: 1.1;
 }
 
 .header-actions > .riepilogo-controlli {
@@ -1101,12 +1276,11 @@ body {
   font-size: 12px;
 }
 
-.app-header[data-tab="agenda"] #btn-aggiungi-tutti-giorni,
 .app-header[data-tab="agenda"] .header-actions > .riepilogo-controlli,
 .app-header[data-tab="dipendenti"] #agenda-btn-completa-giorno,
 .app-header[data-tab="dipendenti"] .header-actions > .riepilogo-controlli,
 .app-header[data-tab="riepilogo"] #agenda-btn-completa-giorno,
-.app-header[data-tab="riepilogo"] #btn-aggiungi-tutti-giorni {
+.app-header[data-tab="riepilogo"] .header-actions > .dipendenti-giorno-controlli {
   visibility: hidden;
 }
 
@@ -1118,7 +1292,7 @@ body {
 .dipendenti-toolbar > .ordinamento {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 12px 27px 18px;
+  grid-template-rows: 16px 34px 24px;
   align-content: center;
   justify-items: stretch;
   gap: 0;
@@ -1128,18 +1302,20 @@ body {
   grid-column: 1;
   grid-row: 1;
   align-self: end;
+  line-height: 14px;
 }
 
-.dipendenti-toolbar > .ordinamento select {
+.dipendenti-toolbar > .ordinamento .select-animato {
   grid-column: 1;
   grid-row: 2;
 }
 
-.dipendenti-toolbar .ordinamento select,
-#selettore-ordinamento {
+.dipendenti-toolbar .ordinamento .select-animato-trigger {
   flex: none;
   width: 100%;
-  height: 27px;
+  height: 34px;
+  padding: 5px 8px;
+  font-size: 12px;
 }
 
 .dipendenti-toolbar #btn-salva-ordine {
@@ -1147,14 +1323,14 @@ body {
   grid-row: 3;
   justify-self: start;
   width: 100%;
-  min-height: 18px;
-  height: 18px;
-  padding: 1px 5px;
+  min-height: 24px;
+  height: 24px;
+  padding: 3px 5px;
   background: #2a2a2a;
   border: 1px solid #666;
   color: #fff;
-  font-size: 10px;
-  line-height: 1;
+  font-size: 11px;
+  line-height: 1.1;
 }
 
 .app-header[data-tab="agenda"] #btn-salva-ordine,
@@ -1166,7 +1342,12 @@ body {
   display: none;
   align-items: center;
   min-width: 0;
-  height: 64px;
+  height: 84px;
+}
+
+.app-header[data-tab="dipendenti"] .tab-toolbar-dipendenti {
+  height: 84px;
+  align-items: flex-start;
 }
 
 .app-header[data-tab="dipendenti"] .tab-toolbar-dipendenti,
@@ -1245,41 +1426,93 @@ main {
 
 .dipendenti-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  align-items: center;
+  grid-template-columns: minmax(108px, 0.7fr) minmax(0, 1.3fr);
+  align-items: start;
   width: 100%;
   gap: 8px;
 }
 
 .dipendenti-toolbar > .dipendenti-giorno-controlli {
   justify-self: end;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-  width: 132px;
-  min-height: 54px;
+  display: grid;
+  grid-template-rows: 22px 24px 24px;
+  gap: 3px;
+  width: min(100%, 256px);
+  min-height: 76px;
   margin: 0;
 }
 
-.dipendenti-toolbar > .dipendenti-giorno-controlli select {
-  height: 27px;
-  padding: 3px 4px;
-  background: #2a2a2a;
-  border: 1px solid #666;
-  color: #fff;
-  font-size: 11px;
+.giorni-sorgente-pulsanti {
+  display: grid;
+  grid-template-columns: repeat(7, 22px);
+  gap: 3px;
+  width: max-content;
+  justify-self: end;
 }
 
-.dipendenti-toolbar #btn-aggiungi-tutti-giorni {
-  width: 132px;
-  height: 27px;
-  margin: 0;
-  padding: 3px 4px;
+.giorni-sorgente-pulsanti button {
+  min-width: 0;
+  height: 22px;
+  width: 22px;
+  padding: 0;
+  background: #fff;
+  border: 1px solid #999;
+  border-radius: 0;
+  cursor: pointer;
+  transition: none;
+}
+
+.dipendenti-toolbar > .dipendenti-giorno-controlli .giorni-sorgente-pulsanti button {
+  min-height: 22px;
+  height: 22px;
+  background: #fff;
+  border-color: #999;
+}
+
+.dipendenti-toolbar > .dipendenti-giorno-controlli .giorni-sorgente-pulsanti button.programmazione-minoritaria {
+  background: var(--colore-programmazione, #8b00ff);
+  border-color: #999;
+}
+
+.dipendenti-toolbar > .dipendenti-giorno-controlli .giorni-sorgente-pulsanti button.programmazione-unica {
+  background: #ff1616;
+  border-color: #999;
+}
+
+.dipendenti-toolbar > .dipendenti-giorno-controlli .giorni-sorgente-pulsanti button.giorno-sorgente {
+  border: 2px solid #f3d56b;
+  box-shadow: 0 0 0 1px #d4af37;
+}
+
+.dipendenti-toolbar > .dipendenti-giorno-controlli button {
+  width: 100%;
+  min-height: 24px;
+  height: 24px;
+  padding: 2px 4px;
   background: #2a2a2a;
   border: 1px solid #666;
   color: #fff;
-  font-size: 10px;
+  font-size: 9px;
+  line-height: 1;
+}
+
+.dipendenti-toolbar > .dipendenti-giorno-controlli #btn-apri-copia-giorni {
+  background: #2a2a2a;
+  border-color: #666;
+}
+
+.dipendenti-toolbar > .dipendenti-giorno-controlli button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dipendenti-toolbar > .ordinamento {
+  max-width: 108px;
+}
+
+.dipendenti-toolbar > .ordinamento .select-animato,
+.dipendenti-toolbar > .ordinamento #btn-salva-ordine {
+  max-width: 100%;
 }
 
 .agenda-toolbar {
@@ -1305,13 +1538,15 @@ main {
   font-size: 11px;
 }
 
-.agenda-ordine select {
+.agenda-ordine .select-animato {
+  flex: 1 1 auto;
   width: 100%;
   min-width: 0;
-  padding: 6px 4px;
-  background: #2a2a2a;
-  border: 1px solid #666;
-  color: #fff;
+}
+
+.agenda-ordine .select-animato-trigger {
+  height: 34px;
+  padding: 6px 22px 6px 4px;
   font-size: 11px;
 }
 
@@ -1354,6 +1589,10 @@ main {
 
 #agenda-data-visibile.agenda-giorno-non-completato {
   color: #ef4444;
+}
+
+#agenda-data-visibile.agenda-giorno-corrente {
+  border-color: #d4af37;
 }
 
 #agenda-selettore-data {
@@ -1417,21 +1656,24 @@ main {
   line-height: 12px;
 }
 
-.agenda-ordine select {
+.agenda-ordine .select-animato {
   grid-row: 2;
+}
+
+.agenda-ordine .select-animato-trigger {
   height: 24px;
-  padding: 2px 4px;
+  padding: 2px 18px 2px 4px;
   font-size: 10px;
 }
 
 .tab.active img {
   transform: scale(1.2);
-  animation: tab-selezionata 0.24s ease-out;
+  animation: tab-selezionata 0.38s cubic-bezier(.2, .8, .25, 1);
 }
 
 @keyframes tab-selezionata {
-  0% { transform: scale(0.96); }
-  70% { transform: scale(1.24); }
+  0% { transform: scale(0.9); }
+  68% { transform: scale(1.3); }
   100% { transform: scale(1.2); }
 }
 
@@ -1447,6 +1689,620 @@ main {
   background: #3b1111;
   border-color: #812222;
   color: #ff4d4d;
+}
+
+#agenda .dip-row > .cell-nome,
+#dipendenti .dip-row > .cell-nome {
+  padding: 4px 0 0 4px;
+}
+
+#dipendenti .dip-row > .cell-nome {
+  padding-bottom: 8px;
+}
+
+#agenda .dip-row > .cell-tot {
+  width: 16%;
+  min-width: 0;
+}
+
+#agenda .cell-tot .totali-valori {
+  display: grid;
+  align-content: start;
+}
+
+#agenda .cell-tot .tot-valore {
+  min-height: 0;
+  padding: 0;
+}
+
+#agenda .dip-table {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+#dipendenti .dip-row,
+#agenda .dip-row {
+  display: grid;
+  grid-template-columns: 39% 45% 16%;
+  width: 100%;
+}
+
+#dipendenti .dip-row > .cell-nome,
+#agenda .dip-row > .cell-nome {
+  min-width: 0;
+}
+
+#dipendenti .dip-row > .cell-orari,
+#agenda .dip-row > .cell-orari {
+  position: relative;
+  z-index: 1;
+  width: max(100%, 155px);
+  min-width: 155px;
+  margin-left: min(0px, calc(100% - 155px));
+  background: #1a1a1a;
+}
+
+#dipendenti .dip-row > .cell-nome,
+#agenda .dip-row > .cell-nome,
+#dipendenti .dip-row > .cell-tot,
+#agenda .dip-row > .cell-tot {
+  width: auto;
+}
+
+#agenda .turno {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px 12px 64px 1fr;
+  grid-template-areas:
+    "inizio separatore fine ."
+    "azioni azioni azioni azioni"
+    "motivazione motivazione motivazione motivazione";
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+}
+
+#agenda .turno-inizio {
+  grid-area: inizio;
+}
+
+#agenda .turno-separatore {
+  grid-area: separatore;
+  text-align: center;
+}
+
+#agenda .turno-fine {
+  grid-area: fine;
+}
+
+#agenda .turno-azioni {
+  grid-area: azioni;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+}
+
+#agenda .btn-assente,
+#agenda .btn-elimina-turno,
+#agenda .btn-add-turno {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+#agenda .btn-assente,
+#agenda .btn-elimina-turno,
+#agenda .btn-add-turno {
+  width: 26px;
+  height: 26px;
+}
+
+#agenda .btn-elimina-turno,
+#agenda .btn-add-turno {
+  order: -1;
+}
+
+#agenda .btn-assente {
+  margin-left: auto;
+  transform: translateX(-15px);
+}
+
+#agenda .btn-assente img,
+#agenda .btn-elimina-turno img,
+#agenda .btn-add-turno img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#agenda .agenda-motivazione-assenza {
+  grid-area: motivazione;
+}
+
+#dipendenti .dip-row .turno + .turno,
+#agenda .dip-row .turno + .turno {
+  border-top-color: #383838;
+}
+
+#dipendenti .turno {
+  display: grid;
+  grid-template-columns: 55px 10px 55px minmax(0, 1fr);
+  grid-template-areas:
+    "inizio separatore fine ."
+    "azioni azioni azioni azioni";
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+}
+
+#dipendenti .turno-inizio {
+  grid-area: inizio;
+}
+
+#dipendenti .turno-separatore {
+  grid-area: separatore;
+  text-align: center;
+}
+
+#dipendenti .turno-fine {
+  grid-area: fine;
+}
+
+#dipendenti .turno input {
+  width: 55px;
+  min-width: 55px;
+  padding: 0;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+#dipendenti .turno-azioni {
+  grid-area: azioni;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 30px;
+}
+
+#dipendenti .btn-elimina-turno,
+#dipendenti .btn-add-turno {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+#dipendenti .btn-elimina-turno img,
+#dipendenti .btn-add-turno img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#dipendenti .turno input.selezione-turno {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  margin: 0;
+  margin-left: auto;
+  margin-right: 3px;
+  accent-color: #8b00ff;
+  cursor: pointer;
+}
+
+#dipendenti .btn-elimina-turno:disabled img,
+#dipendenti .btn-add-turno:disabled img {
+  opacity: 0.5;
+}
+
+.dipendenti-copy-layout {
+  display: block;
+  width: 100%;
+}
+
+.dipendenti-lista {
+  width: 100%;
+  max-width: 100%;
+}
+
+#dipendenti .save-status {
+  width: 100%;
+  max-width: 100%;
+}
+
+.popup-copia-giorni {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  background: rgb(0 0 0 / 72%);
+}
+
+.popup-copia-giorni[hidden] {
+  display: none;
+}
+
+.pannello-copia-giorni {
+  width: min(260px, 86vw);
+  max-height: 100dvh;
+  overflow-y: auto;
+  padding: 8px;
+  background: #111;
+  border-left: 2px solid #666;
+  box-shadow: -8px 0 24px rgb(0 0 0 / 55%);
+  animation: entra-pannello-copia 0.36s cubic-bezier(.2, .8, .25, 1);
+}
+
+@keyframes entra-pannello-copia {
+  from { opacity: 0; transform: translateX(26px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.intestazione-copia-giorni {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.pannello-copia-giorni h2 {
+  color: #fff;
+  font-size: 14px;
+}
+
+.intestazione-copia-giorni button {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: #2a2a2a;
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.lista-giorni-destinazione {
+  display: grid;
+  gap: 5px;
+}
+
+.giorno-destinazione {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 5px 7px;
+  background: #242424;
+  border: 1px solid #555;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.giorno-destinazione input {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: #8b00ff;
+}
+
+.giorno-destinazione.programmazione-minoritaria {
+  color: var(--colore-programmazione, #b45cff);
+}
+
+.giorno-destinazione.programmazione-unica {
+  color: #ff4d4d;
+}
+
+.giorno-destinazione.giorno-sorgente {
+  border: 2px solid #d4af37;
+}
+
+.giorno-destinazione.giorno-sorgente input {
+  accent-color: #d4af37;
+}
+
+button,
+select,
+input[type="checkbox"] {
+  transition: transform 0.2s cubic-bezier(.2, .8, .25, 1),
+    background-color 0.2s ease, border-color 0.2s ease;
+}
+
+button:active {
+  transform: scale(0.91);
+}
+
+input[type="checkbox"]:active {
+  transform: scale(0.76);
+}
+
+input[type="checkbox"]:checked {
+  animation: checkbox-rimbalzo 0.32s cubic-bezier(.2, .8, .25, 1);
+}
+
+@keyframes checkbox-rimbalzo {
+  0% { transform: scale(0.78); }
+  65% { transform: scale(1.24); }
+  100% { transform: scale(1); }
+}
+
+select:focus-visible {
+  outline: 2px solid #b45cff;
+  outline-offset: 1px;
+}
+
+.giorni-sorgente-pulsanti button.giorno-premuto {
+  animation: rimbalzo-giorno 0.34s cubic-bezier(.2, .8, .25, 1);
+}
+
+@keyframes rimbalzo-giorno {
+  0% { transform: scale(0.84); }
+  68% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+#dipendenti .turno-entrata {
+  animation: turno-scende 0.48s cubic-bezier(.2, .8, .25, 1) both;
+  transform-origin: top center;
+}
+
+#agenda .turno.turno-entrata {
+  animation: turno-scende-agenda 0.48s cubic-bezier(.2, .8, .25, 1) both;
+  transform-origin: top center;
+}
+
+#agenda .turno.turno-assenza-animazione::after {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  left: 8px;
+  width: 148px;
+  height: 3px;
+  border-radius: 3px;
+  background: #ff3030;
+  box-shadow: 0 0 7px rgb(255 48 48 / 75%);
+  content: "";
+  pointer-events: none;
+  transform-origin: left center;
+  animation: assenza-segna-orario 0.9s ease-out both;
+}
+
+.dip-row.riga-ingresso > td {
+  animation: dipendente-scende 0.46s cubic-bezier(.2, .8, .25, 1) both;
+  animation-delay: var(--ritardo-riga, 0ms);
+}
+
+#dipendenti .turno.turno-ingresso-tab,
+#agenda .turno.turno-ingresso-tab {
+  animation: turno-scende 0.48s cubic-bezier(.2, .8, .25, 1) both;
+  animation-delay: calc(var(--ritardo-riga, 0ms) + var(--ritardo-turno, 0ms));
+}
+
+.dip-row.riga-uscita > td {
+  animation: dipendente-esce 0.48s ease-in both;
+  pointer-events: none;
+}
+
+.riepilogo-cella-ingresso {
+  animation: riepilogo-cella-comparsa 0.38s cubic-bezier(.2, .8, .25, 1) both;
+  animation-delay: var(--ritardo-riga, 0ms);
+}
+
+@keyframes dipendente-scende {
+  from { opacity: 0; transform: translateY(-18px); }
+  72% { opacity: 1; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes riepilogo-cella-comparsa {
+  from { opacity: 0; transform: translateY(-8px); }
+  72% { opacity: 1; transform: translateY(1px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dipendente-esce {
+  from { opacity: 1; transform: translateY(0) scaleY(1); }
+  to { opacity: 0; transform: translateY(14px) scaleY(0.86); }
+}
+
+@keyframes turno-scende {
+  from { opacity: 0; transform: translateY(-18px) scaleY(0.88); }
+  72% { opacity: 1; transform: translateY(3px) scaleY(1.02); }
+  to { opacity: 1; transform: translateY(0) scaleY(1); }
+}
+
+@keyframes turno-scende-agenda {
+  from { opacity: 0; transform: translateY(-18px) scaleY(0.88); }
+  72% { opacity: 1; transform: translateY(3px) scaleY(1.02); }
+  to { opacity: 1; transform: translateY(0) scaleY(1); }
+}
+
+@keyframes assenza-segna-orario {
+  0% { opacity: 0; transform: scaleX(0); }
+  22% { opacity: 1; transform: scaleX(1); }
+  58% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+.btn-salva-ordine.giorno-completato {
+  position: relative;
+  overflow: visible;
+}
+
+.spunta-completamento {
+  display: inline-block;
+  margin-left: 4px;
+  animation: spunta-pop 0.48s cubic-bezier(.2, .8, .25, 1) both;
+}
+
+.giorno-completato-animazione {
+  animation: completamento-rimbalzo 0.55s cubic-bezier(.2, .8, .25, 1);
+}
+
+.effetto-completamento {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: stelline-svaniscono 0.85s ease-out both;
+}
+
+.effetto-completamento > span {
+  position: absolute;
+  top: 50%;
+  left: var(--stella-x);
+  color: #ffe680;
+  font-size: 14px;
+  text-shadow: 0 0 8px #d4af37;
+  animation: stella-esplode 0.85s ease-out both;
+}
+
+.effetto-completamento > span:nth-child(2n) {
+  color: #fff;
+  font-size: 11px;
+}
+
+.effetto-completamento > span:nth-child(2) {
+  animation-delay: 45ms;
+}
+
+.effetto-completamento > span:nth-child(3) {
+  animation-delay: 90ms;
+}
+
+.effetto-completamento > span:nth-child(4) {
+  animation-delay: 135ms;
+}
+
+@keyframes spunta-pop {
+  0% { opacity: 0; transform: scale(0.3) rotate(-35deg); }
+  65% { opacity: 1; transform: scale(1.35) rotate(8deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes completamento-rimbalzo {
+  0% { transform: translateY(9px) scale(1); }
+  35% { transform: translateY(9px) scale(1.08); }
+  68% { transform: translateY(9px) scale(0.97); }
+  to { transform: translateY(9px) scale(1); }
+}
+
+@keyframes stelline-svaniscono {
+  to { opacity: 0; }
+}
+
+@keyframes stella-esplode {
+  from { opacity: 0; transform: translate(0, 0) scale(0.25) rotate(-30deg); }
+  25% { opacity: 1; }
+  to {
+    opacity: 0;
+    transform: translate(var(--stella-dx), var(--stella-y)) scale(1.25) rotate(35deg);
+  }
+}
+
+#dipendenti .cell-nome,
+#agenda .cell-nome,
+#riepilogo .riepilogo-nome-fisso,
+.dettaglio-assenza-nome {
+  color: #b45cff;
+}
+
+#dipendenti .dip-table,
+#dipendenti button:not(.giorno-sorgente),
+#dipendenti select,
+#dipendenti input:not([type="checkbox"]),
+#dipendenti textarea,
+#dipendenti .dip-table th,
+#dipendenti .dip-row,
+#dipendenti .dip-row td,
+#agenda .dip-table,
+#agenda button,
+#agenda select,
+#agenda input,
+#agenda textarea,
+#agenda .dip-table th,
+#agenda .dip-row,
+#agenda .dip-row td,
+#riepilogo .riepilogo-tabella-scroll,
+#riepilogo .riepilogo-table th,
+#riepilogo .riepilogo-table td,
+#riepilogo .riepilogo-scroll-fisso,
+#dipendenti .turno + .turno,
+#agenda .turno + .turno,
+#riepilogo .riepilogo-valore + .riepilogo-valore,
+#dipendenti .select-animato-trigger,
+#dipendenti .dip-row input,
+#dipendenti .dip-row button,
+#agenda .select-animato-trigger,
+#agenda .dip-row input,
+#agenda .dip-row button,
+#riepilogo .riepilogo-controlli button,
+#riepilogo .riepilogo-controlli input,
+.app-header .select-animato-trigger,
+.app-header .agenda-naviga-giorno,
+.app-header #agenda-data-visibile:not(.agenda-giorno-corrente),
+.app-header .riepilogo-controlli button,
+.app-header .riepilogo-controlli input,
+#riepilogo .riepilogo-import-export button {
+  border-color: #666;
+}
+
+#dipendenti .giorni-sorgente-pulsanti button:not(.giorno-sorgente),
+#dipendenti .giorno-destinazione,
+.giorno-destinazione,
+.intestazione-copia-giorni button {
+  border-color: #666;
+}
+
+.azioni-copia-giorni {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.azioni-copia-giorni button {
+  min-height: 38px;
+  padding: 5px 6px;
+  background: #8b00ff;
+  border: 1px solid #666;
+  color: #fff;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.azioni-copia-giorni button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+  .pannello-copia-giorni {
+    width: min(260px, 86vw);
+  }
+
+  .lista-giorni-destinazione {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

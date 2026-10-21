@@ -18,10 +18,54 @@ document.querySelectorAll('.tab').forEach(btn => {
     appHeader.dataset.tab = btn.dataset.tab;
     document.body.dataset.tab = btn.dataset.tab;
     aggiornaIconeTab();
-    if (btn.dataset.tab === 'riepilogo') aggiornaRiepilogo();
+    if (btn.dataset.tab === 'riepilogo') {
+      aggiornaRiepilogo();
+      requestAnimationFrame(animaTabellaRiepilogo);
+    }
+    if (btn.dataset.tab === 'dipendenti' || btn.dataset.tab === 'agenda') {
+      requestAnimationFrame(() => {
+        document.querySelectorAll(`#${btn.dataset.tab} .dip-row`).forEach(allineaTotaliTurni);
+        animaRigheTab(btn.dataset.tab);
+      });
+    }
   });
 });
 aggiornaIconeTab();
+
+function animaRigaEntrata(row, indice = 0) {
+  row.style.setProperty('--ritardo-riga', `${Math.min(indice * 55, 550)}ms`);
+  row.classList.remove('riga-ingresso');
+  void row.offsetWidth;
+  row.classList.add('riga-ingresso');
+}
+
+function animaRigheTab(nomeTab) {
+  const contenitore = document.querySelector(`#${nomeTab} tbody`);
+  if (!contenitore) return;
+  contenitore.querySelectorAll('.dip-row').forEach((row, indice) => {
+    row.querySelectorAll('.turno-entrata').forEach(turno => {
+      turno.classList.remove('turno-entrata');
+    });
+    animaRigaEntrata(row, indice);
+    row.querySelectorAll('.turno').forEach((turno, indiceTurno) => {
+      turno.style.setProperty('--ritardo-turno', `${Math.min(indiceTurno * 65, 130)}ms`);
+      turno.classList.remove('turno-ingresso-tab');
+      void turno.offsetWidth;
+      turno.classList.add('turno-ingresso-tab');
+    });
+  });
+}
+
+function animaTabellaRiepilogo() {
+  document.querySelectorAll('#riepilogo-head tr, #riepilogo-body tr').forEach((riga, indice) => {
+    riga.querySelectorAll('th, td').forEach(cella => {
+      cella.style.setProperty('--ritardo-riga', `${Math.min(indice * 55, 550)}ms`);
+      cella.classList.remove('riepilogo-cella-ingresso');
+      void cella.offsetWidth;
+      cella.classList.add('riepilogo-cella-ingresso');
+    });
+  });
+}
 
 // --- Dipendenti ---
 const dipBody = document.getElementById('dip-body');
@@ -30,8 +74,38 @@ const selettoreOrdinamento = document.getElementById('selettore-ordinamento');
 const btnSalvaOrdine = document.getElementById('btn-salva-ordine');
 let modificaOrdineAttiva = false;
 const selettoreGiorno = document.getElementById('selettore-giorno');
-const btnAggiungiTuttiGiorni = document.getElementById('btn-aggiungi-tutti-giorni');
+const popupCopiaGiorni = document.getElementById('popup-copia-giorni');
+const btnApriCopiaGiorni = document.getElementById('btn-apri-copia-giorni');
+const btnChiudiCopiaGiorni = document.getElementById('btn-chiudi-copia-giorni');
+const btnApplicaGiorniSelezionati = document.getElementById('btn-applica-giorni-selezionati');
+const btnApplicaTuttiGiorni = document.getElementById('btn-applica-tutti-giorni');
+const btnApplicaPopupTuttiGiorni = document.getElementById('btn-applica-popup-tutti-giorni');
+const titoloCopiaGiorni = document.getElementById('titolo-copia-giorni');
+let eliminazioniTurnoInAttesa = [];
+const GIORNI_SETTIMANA = [
+  'lunedi',
+  'martedi',
+  'mercoledi',
+  'giovedi',
+  'venerdi',
+  'sabato',
+  'domenica'
+];
+const selectAnimati = new WeakMap();
 const agendaBody = document.getElementById('agenda-body');
+function allineaTotaliTurni(riga) {
+  const turni = [...riga.querySelectorAll('.cell-orari .turno')];
+  const totali = riga.querySelector('.cell-tot .totali-valori');
+  if (!totali || turni.length !== totali.children.length) return;
+  const altezze = turni.map(turno => turno.offsetHeight);
+  if (altezze.some(altezza => altezza === 0)) return;
+  totali.style.gridTemplateRows = altezze.map(altezza => `${altezza}px`).join(' ');
+}
+
+const osservatoreAltezzeTurniAgenda = new ResizeObserver(eventi => {
+  const righe = new Set(eventi.map(evento => evento.target.closest('.dip-row')).filter(Boolean));
+  righe.forEach(allineaTotaliTurni);
+});
 const agendaSelettoreOrdinamento = document.getElementById('agenda-selettore-ordinamento');
 const agendaBtnCompletaGiorno = document.getElementById('agenda-btn-completa-giorno');
 const agendaSelettoreData = document.getElementById('agenda-selettore-data');
@@ -40,6 +114,120 @@ const agendaAvvisoGiorni = document.getElementById('agenda-avviso-giorni');
 const agendaGiornoPrecedente = document.getElementById('agenda-giorno-precedente');
 const agendaGiornoSuccessivo = document.getElementById('agenda-giorno-successivo');
 const riepilogoMese = document.getElementById('riepilogo-mese');
+
+function inizializzaSelettoreAnimato(select) {
+  const etichetta = select.getAttribute('aria-label') ||
+    document.querySelector(`label[for="${select.id}"]`)?.textContent.trim() ||
+    "Seleziona un'opzione";
+  const wrapper = document.createElement('div');
+  wrapper.className = 'select-animato';
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'select-animato-trigger';
+  trigger.id = `${select.id}-trigger`;
+  trigger.setAttribute('role', 'combobox');
+  trigger.setAttribute('aria-label', etichetta);
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.setAttribute('aria-expanded', 'false');
+  const menu = document.createElement('div');
+  menu.className = 'select-animato-menu';
+  menu.id = `${select.id}-menu`;
+  menu.setAttribute('role', 'listbox');
+  menu.setAttribute('aria-label', etichetta);
+  menu.hidden = true;
+
+  const opzioni = [...select.options].map((opzione, indice) => {
+    const pulsante = document.createElement('button');
+    pulsante.type = 'button';
+    pulsante.className = 'select-animato-opzione';
+    pulsante.textContent = opzione.textContent;
+    pulsante.setAttribute('role', 'option');
+    pulsante.dataset.valore = opzione.value;
+    pulsante.style.setProperty('--indice-opzione', indice);
+    pulsante.addEventListener('click', () => {
+      select.value = opzione.value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      chiudiMenu(true);
+    });
+    menu.appendChild(pulsante);
+    return pulsante;
+  });
+
+  const aggiornaSelezione = () => {
+    const opzioneSelezionata = select.options[select.selectedIndex];
+    trigger.textContent = opzioneSelezionata?.textContent || '';
+    opzioni.forEach(opzione => {
+      opzione.setAttribute(
+        'aria-selected',
+        String(opzione.dataset.valore === select.value)
+      );
+    });
+  };
+  const chiudiMenu = (riportaFocus = false) => {
+    menu.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    if (riportaFocus) trigger.focus();
+  };
+  const apriMenu = () => {
+    menu.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    menu.classList.remove('menu-in-apertura');
+    void menu.offsetWidth;
+    menu.classList.add('menu-in-apertura');
+  };
+
+  trigger.setAttribute('aria-controls', menu.id);
+  trigger.addEventListener('click', () => {
+    if (menu.hidden) apriMenu();
+    else chiudiMenu();
+  });
+  trigger.addEventListener('keydown', evento => {
+    if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+      evento.preventDefault();
+      apriMenu();
+      const indice = Math.max(0, select.selectedIndex);
+      opzioni[evento.key === 'ArrowDown' ? indice : Math.max(0, indice - 1)]?.focus();
+    }
+  });
+  menu.addEventListener('keydown', evento => {
+    const indice = opzioni.indexOf(document.activeElement);
+    if (evento.key === 'Escape') {
+      evento.preventDefault();
+      chiudiMenu(true);
+    } else if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+      evento.preventDefault();
+      const direzione = evento.key === 'ArrowDown' ? 1 : -1;
+      opzioni[Math.min(opzioni.length - 1, Math.max(0, indice + direzione))]?.focus();
+    } else if (evento.key === 'Home' || evento.key === 'End') {
+      evento.preventDefault();
+      opzioni[evento.key === 'Home' ? 0 : opzioni.length - 1]?.focus();
+    }
+  });
+
+  select.hidden = true;
+  select.tabIndex = -1;
+  select.setAttribute('aria-hidden', 'true');
+  document.querySelector(`label[for="${select.id}"]`)?.setAttribute('for', trigger.id);
+  select.before(wrapper);
+  wrapper.append(select, trigger, menu);
+  select.addEventListener('change', aggiornaSelezione);
+  selectAnimati.set(select, aggiornaSelezione);
+  aggiornaSelezione();
+}
+
+function aggiornaSelettoreAnimato(select) {
+  selectAnimati.get(select)?.();
+}
+
+function chiudiSelettoriAnimatiFuori(evento) {
+  document.querySelectorAll('.select-animato-menu:not([hidden])').forEach(menu => {
+    if (!menu.parentElement.contains(evento.target)) {
+      menu.hidden = true;
+      menu.parentElement.querySelector('.select-animato-trigger')
+        .setAttribute('aria-expanded', 'false');
+    }
+  });
+}
 const riepilogoMeseVisibile = document.getElementById('riepilogo-mese-visibile');
 const riepilogoGiorniNonCompletati = document.getElementById('riepilogo-giorni-non-completati');
 const riepilogo = document.getElementById('riepilogo');
@@ -66,6 +254,7 @@ const btnEsportaMese = document.getElementById('btn-esporta-mese');
 const btnImportaMese = document.getElementById('btn-importa-mese');
 
 let sincronizzaScorrimentoRiepilogo = false;
+let caricamentoInCorso = false;
 
 function aggiornaBarraScorrimentoRiepilogo() {
   riepilogoScrollFissoContenuto.style.width = `${riepilogoTabellaScroll.scrollWidth}px`;
@@ -132,6 +321,7 @@ function renderSuggerimentiAssenza() {
     usa.textContent = suggerimento;
     usa.addEventListener('click', () => {
       motivazioneAssenza.value = suggerimento;
+      salvaAssenzaDaPopup();
     });
     const elimina = document.createElement('button');
     elimina.type = 'button';
@@ -139,6 +329,7 @@ function renderSuggerimentiAssenza() {
     elimina.textContent = '×';
     elimina.title = 'Elimina suggerimento';
     elimina.addEventListener('click', () => {
+      if (!window.confirm(`Sei sicuro di voler eliminare il suggerimento "${suggerimento}"?`)) return;
       suggerimentiAssenza = suggerimentiAssenza.filter(voce => voce !== suggerimento);
       salvaSuggerimentiAssenza();
       renderSuggerimentiAssenza();
@@ -168,6 +359,17 @@ function salvaAssenzaDaPopup() {
   assenze[indice] = { motivazione: motivazioneAssenza.value.trim(), attiva: true };
   salvaDipendenti(false);
   aggiornaAgenda();
+  const rigaAgenda = [...agendaBody.querySelectorAll('.dip-row')]
+    .find(riga => riga.dataset.id === row.dataset.id);
+  const turnoAssente = rigaAgenda?.querySelectorAll('.turno')[indice];
+  if (turnoAssente) {
+    turnoAssente.classList.remove('turno-assenza-animazione');
+    void turnoAssente.offsetWidth;
+    turnoAssente.classList.add('turno-assenza-animazione');
+    turnoAssente.addEventListener('animationend', () => {
+      turnoAssente.classList.remove('turno-assenza-animazione');
+    }, { once: true });
+  }
   aggiornaRiepilogo();
   chiudiPopupAssenza();
 }
@@ -371,7 +573,7 @@ function aggiornaRiepilogo() {
 
   const intestazione = document.createElement('tr');
   const nomeHeader = document.createElement('th');
-  nomeHeader.textContent = 'DIPENDENTE';
+  nomeHeader.textContent = 'NOMI';
   nomeHeader.className = 'riepilogo-nome-fisso';
   intestazione.appendChild(nomeHeader);
   for (let giorno = 1; giorno <= giorniNelMese; giorno += 1) {
@@ -387,11 +589,10 @@ function aggiornaRiepilogo() {
   const totaleHeader = document.createElement('th');
   totaleHeader.textContent = 'TOTALE';
   totaleHeader.className = 'riepilogo-totale-fisso';
-  intestazione.appendChild(totaleHeader);
-  const spazioScorrimentoHeader = document.createElement('th');
-  spazioScorrimentoHeader.className = 'riepilogo-scroll-spacer';
-  spazioScorrimentoHeader.setAttribute('aria-hidden', 'true');
-  intestazione.appendChild(spazioScorrimentoHeader);
+  const separatoreTotaleHeader = document.createElement('th');
+  separatoreTotaleHeader.className = 'riepilogo-separatore-totale';
+  separatoreTotaleHeader.setAttribute('aria-hidden', 'true');
+  intestazione.append(separatoreTotaleHeader, totaleHeader);
   riepilogoHead.appendChild(intestazione);
 
   dipBody.querySelectorAll('.dip-row').forEach(row => {
@@ -446,11 +647,10 @@ function aggiornaRiepilogo() {
       valore.textContent = '0';
       totaleCell.appendChild(valore);
     }
-    tr.appendChild(totaleCell);
-    const spazioScorrimento = document.createElement('td');
-    spazioScorrimento.className = 'riepilogo-scroll-spacer';
-    spazioScorrimento.setAttribute('aria-hidden', 'true');
-    tr.appendChild(spazioScorrimento);
+    const separatoreTotale = document.createElement('td');
+    separatoreTotale.className = 'riepilogo-separatore-totale';
+    separatoreTotale.setAttribute('aria-hidden', 'true');
+    tr.append(separatoreTotale, totaleCell);
     riepilogoBody.appendChild(tr);
   });
   portaRiepilogoAlGiornoOggi();
@@ -507,14 +707,225 @@ function sincronizzaTurniAgenda(row) {
   });
 }
 
-function aggiungiOrarioATuttiIGiorni() {
-  if (!window.confirm('Sei sicuro di voler applicare questo orario a tutti i giorni della settimana?')) return;
+function aggiornaStatoControlliCopia() {
+  const turniSelezionati = dipBody.querySelectorAll('.selezione-turno:checked').length;
+  const giorniSelezionati = document.querySelectorAll('.giorno-destinazione input:checked').length;
+  const eliminazioneInAttesa = eliminazioniTurnoInAttesa.length > 0;
+  const selezioneAttiva = turniSelezionati > 0 || eliminazioneInAttesa;
+  btnApriCopiaGiorni.disabled = !selezioneAttiva;
+  btnApplicaGiorniSelezionati.disabled = !selezioneAttiva || giorniSelezionati === 0;
+  btnApplicaTuttiGiorni.disabled = !selezioneAttiva;
+  btnApplicaPopupTuttiGiorni.disabled = !selezioneAttiva;
+  titoloCopiaGiorni.textContent = eliminazioneInAttesa
+    ? 'Scegli i giorni per eliminare il turno'
+    : 'Giorni destinazione';
+  btnApplicaGiorniSelezionati.textContent = eliminazioneInAttesa
+    ? 'Conferma eliminazione'
+    : 'Conferma copia';
+  btnApriCopiaGiorni.textContent = eliminazioneInAttesa
+    ? 'Scegli giorni eliminazione'
+    : 'Applica selezionati';
+}
+
+function impostaSelezioneTurno(row, indice, selezionato) {
+  if (selezionato) row._turniSelezionati.add(indice);
+  else row._turniSelezionati.delete(indice);
+  aggiornaColoriGiorniCopia();
+  aggiornaStatoControlliCopia();
+}
+
+function deselezionaTurniPerCopia() {
   dipBody.querySelectorAll('.dip-row').forEach(row => {
-    const turni = leggiTurni(row);
-    row._dati.turni = copiaTurni(turni);
-    row._dati.giorni = {};
+    row._turniSelezionati.clear();
+    row.querySelectorAll('.selezione-turno').forEach(checkbox => {
+      checkbox.checked = false;
+    });
+  });
+  aggiornaStatoControlliCopia();
+  aggiornaColoriGiorniCopia();
+}
+
+function riordinaAssenzeDopoEliminazione(row, giorno, indice) {
+  Object.entries(row._dati.assenze).forEach(([data, assenze]) => {
+    if (getGiornoSettimana(data) !== giorno) return;
+    delete assenze[indice];
+    Object.keys(assenze)
+      .map(Number)
+      .filter(posizione => posizione > indice)
+      .sort((a, b) => a - b)
+      .forEach(posizione => {
+        assenze[posizione - 1] = assenze[posizione];
+        delete assenze[posizione];
+      });
+  });
+}
+
+function eliminaTurnoGiorno(row, giorno, indice) {
+  if (indice === 0) return false;
+  const turni = copiaTurni(row._dati.giorni[giorno] || row._dati.turni);
+  let eliminato = false;
+  if (indice < turni.length) {
+    turni.splice(indice, 1);
+    row._dati.giorni[giorno] = turni;
+    eliminato = true;
+  }
+
+  Object.entries(row._dati.agenda).forEach(([data, turniAgenda]) => {
+    if (getGiornoSettimana(data) !== giorno || indice >= turniAgenda.length) return;
+    turniAgenda.splice(indice, 1);
+    eliminato = true;
+  });
+  if (eliminato) riordinaAssenzeDopoEliminazione(row, giorno, indice);
+  return eliminato;
+}
+
+function apriCopiaGiorni() {
+  if (btnApriCopiaGiorni.disabled) return;
+  popupCopiaGiorni.hidden = false;
+  aggiornaStatoControlliCopia();
+  popupCopiaGiorni.querySelector('.giorno-destinazione input').focus();
+}
+
+function chiudiCopiaGiorni() {
+  popupCopiaGiorni.hidden = true;
+  eliminazioniTurnoInAttesa = [];
+  popupCopiaGiorni.querySelectorAll('.giorno-destinazione input').forEach(checkbox => {
+    checkbox.checked = false;
+  });
+  aggiornaStatoControlliCopia();
+}
+
+function aggiornaColoriGiorniCopia() {
+  const conteggi = new Map();
+  const coloriGruppiSimili = ['#cb78ff', '#7020c8', '#a020f0', '#5e35b1', '#b12ad4', '#c026d3'];
+  const righe = [...dipBody.querySelectorAll('.dip-row')];
+  const righeSelezionate = righe.filter(row => row._turniSelezionati.size > 0);
+  const righeConsiderate = righeSelezionate.length === 1 ? righeSelezionate : (
+    righeSelezionate.length > 1 ? righeSelezionate : righe
+  );
+  const firme = GIORNI_SETTIMANA.map(giorno => {
+    const firma = JSON.stringify(righeConsiderate.map(row => {
+      const turni = row._dati.giorni[giorno] || row._dati.turni;
+      return copiaTurni(turni).map(turno => [turno.inizio, turno.fine]);
+    }));
+    conteggi.set(firma, (conteggi.get(firma) || 0) + 1);
+    return firma;
+  });
+
+  const firmaPrincipale = firme.reduce((principale, firma) =>
+    conteggi.get(firma) > conteggi.get(principale) ? firma : principale
+  );
+  const distanzaOrari = (firma, riferimento) => {
+    const turniPerGiorno = JSON.parse(firma);
+    const turniRiferimento = JSON.parse(riferimento);
+    let distanzaTotale = 0;
+    let confronti = 0;
+    turniPerGiorno.forEach((turni, indiceRiga) => {
+      const turniBase = turniRiferimento[indiceRiga] || [];
+      const numeroTurni = Math.max(turni.length, turniBase.length);
+      for (let indiceTurno = 0; indiceTurno < numeroTurni; indiceTurno += 1) {
+        const turno = turni[indiceTurno] || {};
+        const turnoBase = turniBase[indiceTurno] || {};
+        [0, 1].forEach(limite => {
+          const minuti = parseOra(turno[limite]);
+          const minutiBase = parseOra(turnoBase[limite]);
+          if (minuti === null && minutiBase === null) return;
+          distanzaTotale += minuti === null || minutiBase === null
+            ? 24 * 60
+            : Math.abs(minuti - minutiBase);
+          confronti += 1;
+        });
+      }
+    });
+    return confronti > 0 ? distanzaTotale / confronti : 0;
+  };
+  const gruppiSimili = [...new Set(firme.filter(firma =>
+    firma !== firmaPrincipale && conteggi.get(firma) > 1
+  ))]
+    .map(firma => ({ firma, distanza: distanzaOrari(firma, firmaPrincipale) }))
+    .sort((a, b) => a.distanza - b.distanza);
+  for (let inizio = 0; inizio < gruppiSimili.length;) {
+    let fine = inizio + 1;
+    while (fine < gruppiSimili.length && gruppiSimili[fine].distanza === gruppiSimili[inizio].distanza) {
+      fine += 1;
+    }
+    for (let indice = fine - 1; indice > inizio; indice -= 1) {
+      const casuale = inizio + Math.floor(Math.random() * (indice - inizio + 1));
+      [gruppiSimili[indice], gruppiSimili[casuale]] = [gruppiSimili[casuale], gruppiSimili[indice]];
+    }
+    inizio = fine;
+  }
+  const coloriPerFirma = new Map(gruppiSimili.map(({ firma }, indice) => [
+    firma,
+    coloriGruppiSimili[Math.min(indice, coloriGruppiSimili.length - 1)]
+  ]));
+  const selettoriGiorno = [
+    ...document.querySelectorAll('.giorno-destinazione, .giorni-sorgente-pulsanti button')
+  ];
+  selettoriGiorno.forEach(selettore => {
+    const giorno = selettore.dataset.giorno || selettore.value;
+    const firma = firme[GIORNI_SETTIMANA.indexOf(giorno)];
+    selettore.classList.toggle('giorno-sorgente', giorno === selettoreGiorno.value);
+    selettore.classList.toggle('programmazione-minoritaria',
+      firma !== firmaPrincipale && conteggi.get(firma) > 1);
+    selettore.classList.toggle('programmazione-unica',
+      firma !== firmaPrincipale && conteggi.get(firma) === 1);
+    const coloreGruppo = coloriPerFirma.get(firma);
+    if (coloreGruppo) {
+      selettore.style.setProperty('--colore-programmazione', coloreGruppo);
+    } else {
+      selettore.style.removeProperty('--colore-programmazione');
+    }
+    if (selettore.matches('.giorni-sorgente-pulsanti button')) {
+      selettore.setAttribute('aria-pressed', String(giorno === selettoreGiorno.value));
+    }
+  });
+}
+
+function applicaCopiaGiorni(giorniDestinazione) {
+  if (eliminazioniTurnoInAttesa.length > 0) {
+    eliminazioniTurnoInAttesa.forEach(({ row, indice, giornoSorgente }) => {
+      if (!row.isConnected) return;
+      const giorniDaEliminare = [...new Set([giornoSorgente, ...giorniDestinazione])];
+      giorniDaEliminare.forEach(giorno => {
+        eliminaTurnoGiorno(row, giorno, indice);
+      });
+      sincronizzaTurniAgenda(row);
+    });
+    eliminazioniTurnoInAttesa = [];
+    deselezionaTurniPerCopia();
+    aggiornaGiorno();
+    chiudiCopiaGiorni();
+    return;
+  }
+
+  const dipendentiSelezionati = [...dipBody.querySelectorAll('.dip-row')]
+    .map(row => ({
+      row,
+      indiciTurni: [...row._turniSelezionati]
+    }))
+    .filter(({ indiciTurni }) => indiciTurni.length > 0);
+  if (dipendentiSelezionati.length === 0 || giorniDestinazione.length === 0) return;
+
+  const giornoSorgente = selettoreGiorno.value;
+  dipendentiSelezionati.forEach(({ row, indiciTurni }) => {
+    const turniSorgente = row._dati.giorni[giornoSorgente] || row._dati.turni;
+    giorniDestinazione.forEach(giorno => {
+      const turniDestinazione = copiaTurni(
+        row._dati.giorni[giorno] || row._dati.turni
+      );
+      indiciTurni.forEach(indice => {
+        if (!turniSorgente[indice]) return;
+        while (turniDestinazione.length <= indice) turniDestinazione.push({});
+        turniDestinazione[indice] = { ...turniSorgente[indice] };
+      });
+      row._dati.giorni[giorno] = turniDestinazione;
+    });
     sincronizzaTurniAgenda(row);
   });
+
+  deselezionaTurniPerCopia();
+  aggiornaColoriGiorniCopia();
   aggiornaGiorno();
 }
 
@@ -532,15 +943,31 @@ function aggiornaGiorno() {
   dipBody.querySelectorAll('.dip-row').forEach(row => {
     const turni = row._dati.giorni[giorno] || row._dati.turni;
     const tdOrari = row.querySelector('.cell-orari');
-    const btnTurno = tdOrari.querySelector('.btn-add-turno');
     tdOrari.querySelectorAll('.turno').forEach(turno => turno.remove());
-    turni.forEach((turno, indice) => tdOrari.insertBefore(creaTurno(row, turno, indice > 0), btnTurno));
+    turni.forEach((turno, indice) => tdOrari.appendChild(creaTurno(
+      row,
+      turno,
+      indice > 0,
+      turni.length === 1 && indice === 0,
+      indice
+    )));
     aggiornaTotali(row);
+    tdOrari.querySelectorAll('.turno').forEach(turno => {
+      osservatoreAltezzeTurniAgenda.observe(turno);
+    });
     const modificabile = row.dataset.modifica === 'true';
-    tdOrari.querySelectorAll('input').forEach(input => {
+    tdOrari.querySelectorAll('input:not(.selezione-turno)').forEach(input => {
       input.disabled = !modificabile;
     });
+    const selezioniTurno = row._turniSelezionati;
+    [...selezioniTurno].forEach(indice => {
+      if (indice >= turni.length) selezioniTurno.delete(indice);
+    });
+    tdOrari.querySelectorAll('.selezione-turno').forEach((checkbox, indice) => {
+      checkbox.checked = selezioniTurno.has(indice);
+    });
   });
+  aggiornaStatoControlliCopia();
   localStorage.setItem(DAY_KEY, giorno);
   salvaDipendenti();
 }
@@ -868,6 +1295,10 @@ function aggiornaDataAgendaVisibile() {
   agendaDataVisibile.value = agendaSelettoreData.value
     ? formattaDataAgenda(agendaSelettoreData.value)
     : '';
+  agendaDataVisibile.classList.toggle(
+    'agenda-giorno-corrente',
+    agendaSelettoreData.value === getDataOggi()
+  );
   aggiornaStatoGiornoCompletato();
   aggiornaAvvisoGiorniDaCompletare();
 }
@@ -943,11 +1374,42 @@ function aggiornaStatoGiornoCompletato() {
   const data = getDataAgenda();
   const completato = giorniCompletati.has(data);
   const futuro = data > getDataOggi();
-  agendaBtnCompletaGiorno.textContent = completato
-    ? 'Giorno completato ✓'
-    : 'Segna giorno come completato';
   agendaBtnCompletaGiorno.classList.toggle('giorno-completato', completato);
+  agendaBtnCompletaGiorno.replaceChildren(
+    document.createTextNode(completato ? 'Giorno completato ' : 'Segna giorno come completato')
+  );
+  if (completato) {
+    const spunta = document.createElement('span');
+    spunta.className = 'spunta-completamento';
+    spunta.setAttribute('aria-hidden', 'true');
+    spunta.textContent = '✓';
+    agendaBtnCompletaGiorno.appendChild(spunta);
+  }
   agendaBtnCompletaGiorno.disabled = futuro;
+}
+
+function celebraGiornoCompletato() {
+  agendaBtnCompletaGiorno.querySelector('.effetto-completamento')?.remove();
+  agendaBtnCompletaGiorno.classList.remove('giorno-completato-animazione');
+  void agendaBtnCompletaGiorno.offsetWidth;
+  agendaBtnCompletaGiorno.classList.add('giorno-completato-animazione');
+  const particelle = document.createElement('span');
+  particelle.className = 'effetto-completamento';
+  particelle.setAttribute('aria-hidden', 'true');
+  ['✦', '✧', '✦', '✧'].forEach((stella, indice) => {
+    const elemento = document.createElement('span');
+    elemento.textContent = stella;
+    elemento.style.setProperty('--stella-x', `${[18, 38, 66, 84][indice]}%`);
+    elemento.style.setProperty('--stella-dx', `${[-15, 13, -13, 15][indice]}px`);
+    elemento.style.setProperty('--stella-y', `${indice % 2 === 0 ? -26 : 26}px`);
+    particelle.appendChild(elemento);
+  });
+  agendaBtnCompletaGiorno.appendChild(particelle);
+  particelle.addEventListener('animationend', evento => {
+    if (evento.target !== particelle) return;
+    particelle.remove();
+    agendaBtnCompletaGiorno.classList.remove('giorno-completato-animazione');
+  });
 }
 
 function segnaGiornoCompletato() {
@@ -968,6 +1430,7 @@ function segnaGiornoCompletato() {
     return;
   }
   aggiornaStatoGiornoCompletato();
+  if (!eraCompletato) celebraGiornoCompletato();
   aggiornaAvvisoGiorniDaCompletare();
   aggiornaRiepilogo();
 }
@@ -1010,8 +1473,8 @@ function aggiornaTotaleAgenda(row, container, data) {
   const giorno = getGiornoSettimana(data);
   const base = row._dati.giorni[giorno] || row._dati.turni;
   const assenze = row._dati.assenze[data] || {};
-  const totaleCell = container._totaleCell;
-  totaleCell.innerHTML = '';
+  const totaleContenitore = container._totaleCell;
+  totaleContenitore.innerHTML = '';
   turniAgenda.forEach((turno, indice) => {
     const valore = document.createElement('span');
     valore.className = 'tot-valore';
@@ -1023,17 +1486,17 @@ function aggiornaTotaleAgenda(row, container, data) {
       if (differenza < 0) valore.classList.add('totale-negativo');
       valore.textContent = `${differenza > 0 ? '+' : ''}${differenza}`;
     }
-    totaleCell.appendChild(valore);
+    totaleContenitore.appendChild(valore);
   });
   if (turniAgenda.length === 0) {
     const valore = document.createElement('span');
     valore.className = 'tot-valore';
     valore.textContent = '0';
-    totaleCell.appendChild(valore);
+    totaleContenitore.appendChild(valore);
   }
 }
 
-function creaTurnoAgenda(row, turno, container, data, indice, eliminabile = false) {
+function creaTurnoAgenda(row, turno, container, data, indice, eliminabile = false, aggiungibile = false) {
   const div = document.createElement('div');
   div.className = 'turno';
   const giorno = getGiornoSettimana(data);
@@ -1041,7 +1504,7 @@ function creaTurnoAgenda(row, turno, container, data, indice, eliminabile = fals
   const turnoBase = base[indice] || {};
   const assenza = row._dati.assenze[data] && row._dati.assenze[data][indice];
   const inizio = document.createElement('input');
-  inizio.className = 'orario-input';
+  inizio.className = 'orario-input turno-inizio';
   inizio.type = 'text';
   inizio.placeholder = 'HH:MM';
   inizio.inputMode = 'numeric';
@@ -1060,9 +1523,10 @@ function creaTurnoAgenda(row, turno, container, data, indice, eliminabile = fals
     }
   });
   const separatore = document.createElement('span');
+  separatore.className = 'turno-separatore';
   separatore.textContent = '/';
   const fine = document.createElement('input');
-  fine.className = 'orario-input';
+  fine.className = 'orario-input turno-fine';
   fine.type = 'text';
   fine.placeholder = 'HH:MM';
   fine.inputMode = 'numeric';
@@ -1083,19 +1547,31 @@ function creaTurnoAgenda(row, turno, container, data, indice, eliminabile = fals
   const btnAssente = document.createElement('button');
   btnAssente.type = 'button';
   btnAssente.className = 'btn-assente';
-  btnAssente.textContent = assenzaAttiva(assenza) ? 'Presente' : 'Assente';
+  const immagineAssenza = document.createElement('img');
+  immagineAssenza.alt = '';
+  btnAssente.appendChild(immagineAssenza);
+  const aggiornaIconaAssenza = assente => {
+    const etichetta = assente ? 'Segna come presente' : 'Segna come assente';
+    immagineAssenza.src = assente ? 'assets/icons/Assente.png' : 'assets/icons/Presente.png';
+    btnAssente.title = etichetta;
+    btnAssente.setAttribute('aria-label', etichetta);
+  };
+  aggiornaIconaAssenza(assenzaAttiva(assenza));
+
+  const azioni = document.createElement('div');
+  azioni.className = 'turno-azioni';
   const motivazione = document.createElement('span');
   motivazione.className = 'agenda-motivazione-assenza';
   motivazione.textContent = assenza && assenza.motivazione ? assenza.motivazione : '';
   motivazione.hidden = !assenzaAttiva(assenza) || !assenza.motivazione;
   div.classList.toggle('turno-assente', assenzaAttiva(assenza));
-  div.append(inizio, separatore, fine, btnAssente, motivazione);
+  azioni.appendChild(btnAssente);
   btnAssente.addEventListener('click', () => {
     const assenze = row._dati.assenze[data] || (row._dati.assenze[data] = {});
     if (assenzaAttiva(assenze[indice])) {
       assenze[indice].attiva = false;
       div.classList.remove('turno-assente');
-      btnAssente.textContent = 'Assente';
+      aggiornaIconaAssenza(false);
       motivazione.textContent = '';
       motivazione.hidden = true;
       salvaDipendenti(false);
@@ -1108,8 +1584,12 @@ function creaTurnoAgenda(row, turno, container, data, indice, eliminabile = fals
     const elimina = document.createElement('button');
     elimina.type = 'button';
     elimina.className = 'btn-elimina-turno';
-    elimina.textContent = 'Elimina';
+    const immagineElimina = document.createElement('img');
+    immagineElimina.src = 'assets/icons/elimina.png';
+    immagineElimina.alt = '';
+    elimina.appendChild(immagineElimina);
     elimina.title = 'Elimina turno extra';
+    elimina.setAttribute('aria-label', 'Elimina turno extra');
     elimina.addEventListener('click', () => {
       const intervallo = `${inizio.value || 'HH:MM'} - ${fine.value || 'HH:MM'}`;
       if (!window.confirm(`Sei sicuro di voler eliminare il turno ${intervallo}?`)) return;
@@ -1127,20 +1607,53 @@ function creaTurnoAgenda(row, turno, container, data, indice, eliminabile = fals
           });
       }
       aggiornaTurniAgenda(row, container, data);
+      aggiornaAgenda();
+      aggiornaRiepilogo();
     });
-    div.appendChild(elimina);
+    azioni.appendChild(elimina);
+  } else if (aggiungibile) {
+    const aggiungi = document.createElement('button');
+    aggiungi.type = 'button';
+    aggiungi.className = 'btn-add-turno';
+    const immagineAggiungi = document.createElement('img');
+    immagineAggiungi.src = 'assets/icons/+.png';
+    immagineAggiungi.alt = '';
+    aggiungi.appendChild(immagineAggiungi);
+    aggiungi.title = 'Aggiungi secondo turno';
+    aggiungi.setAttribute('aria-label', 'Aggiungi secondo turno');
+    aggiungi.addEventListener('click', () => {
+      if (container.querySelectorAll('.turno').length >= 2) return;
+      const indiceNuovoTurno = container.querySelectorAll('.turno').length;
+      container.appendChild(creaTurnoAgenda(row, {}, container, data, indiceNuovoTurno, true));
+      aggiornaTurniAgenda(row, container, data);
+      aggiornaAgenda();
+      const rigaAggiornata = [...agendaBody.querySelectorAll('.dip-row')]
+        .find(riga => riga.dataset.id === row.dataset.id);
+      const turnoAggiunto = rigaAggiornata?.querySelectorAll('.turno')[indiceNuovoTurno];
+      if (turnoAggiunto) {
+        turnoAggiunto.classList.remove('turno-entrata');
+        void turnoAggiunto.offsetWidth;
+        turnoAggiunto.classList.add('turno-entrata');
+      }
+      aggiornaRiepilogo();
+    });
+    azioni.appendChild(aggiungi);
   }
+  div.append(inizio, separatore, fine, azioni, motivazione);
   return div;
 }
 
 function aggiornaAgenda() {
+  osservatoreAltezzeTurniAgenda.disconnect();
   agendaBody.innerHTML = '';
   agendaSelettoreOrdinamento.value = selettoreOrdinamento.value;
+  aggiornaSelettoreAnimato(agendaSelettoreOrdinamento);
   const data = getDataAgenda();
 
   dipBody.querySelectorAll('.dip-row').forEach(row => {
     const agendaRow = document.createElement('tr');
     agendaRow.className = 'dip-row';
+    agendaRow.dataset.id = row.dataset.id;
 
     const tdNome = document.createElement('td');
     tdNome.className = 'cell-nome';
@@ -1151,26 +1664,30 @@ function aggiornaAgenda() {
     const turni = getTurniAgenda(row, data);
     const base = row._dati.giorni[getGiornoSettimana(data)] || row._dati.turni;
     turni.forEach((turno, indice) => {
-      tdOrari.appendChild(creaTurnoAgenda(row, turno, tdOrari, data, indice, indice >= base.length));
+      tdOrari.appendChild(creaTurnoAgenda(
+        row,
+        turno,
+        tdOrari,
+        data,
+        indice,
+        indice >= base.length,
+        turni.length === 1 && indice === 0
+      ));
     });
-    const btnTurno = document.createElement('button');
-    btnTurno.type = 'button';
-    btnTurno.className = 'btn-add-turno';
-    btnTurno.textContent = '+ turno';
-    btnTurno.addEventListener('click', () => {
-      const indice = tdOrari.querySelectorAll('.turno').length;
-      tdOrari.insertBefore(creaTurnoAgenda(row, {}, tdOrari, data, indice, true), btnTurno);
-      aggiornaTurniAgenda(row, tdOrari, data);
-    });
-    tdOrari.appendChild(btnTurno);
 
     const tdTot = document.createElement('td');
     tdTot.className = 'cell-tot';
-    tdOrari._totaleCell = tdTot;
+    const totaliValori = document.createElement('div');
+    totaliValori.className = 'totali-valori';
+    tdTot.appendChild(totaliValori);
+    tdOrari._totaleCell = totaliValori;
     aggiornaTotaleAgenda(row, tdOrari, data);
 
     agendaRow.append(tdNome, tdOrari, tdTot);
     agendaBody.appendChild(agendaRow);
+    agendaRow.querySelectorAll('.cell-orari .turno').forEach(turno => {
+      osservatoreAltezzeTurniAgenda.observe(turno);
+    });
   });
 }
 
@@ -1187,6 +1704,7 @@ function salvaDipendenti(aggiornaVista = true) {
 
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(dipendenti));
+    aggiornaColoriGiorniCopia();
     if (aggiornaVista) aggiornaAgenda();
     aggiornaRiepilogo();
   } catch (error) {
@@ -1195,11 +1713,12 @@ function salvaDipendenti(aggiornaVista = true) {
 }
 
 // Crea un turno (riga orario)
-function creaTurno(row, valori = {}, eliminabile = false) {
+function creaTurno(row, valori = {}, eliminabile = false, aggiungibile = false, indice = 0) {
   const div = document.createElement('div');
   div.className = 'turno';
 
   const inputInizio = document.createElement('input');
+  inputInizio.className = 'turno-inizio';
   inputInizio.type = 'text';
   inputInizio.placeholder = 'HH:MM';
   inputInizio.inputMode = 'numeric';
@@ -1218,9 +1737,11 @@ function creaTurno(row, valori = {}, eliminabile = false) {
   });
 
   const sep = document.createElement('span');
+  sep.className = 'turno-separatore';
   sep.textContent = '/';
 
   const inputFine = document.createElement('input');
+  inputFine.className = 'turno-fine';
   inputFine.type = 'text';
   inputFine.placeholder = 'HH:MM';
   inputFine.inputMode = 'numeric';
@@ -1238,25 +1759,76 @@ function creaTurno(row, valori = {}, eliminabile = false) {
     aggiornaDatiRiga(row);
   });
 
-  div.appendChild(inputInizio);
-  div.appendChild(sep);
-  div.appendChild(inputFine);
+  const azioni = document.createElement('div');
+  azioni.className = 'turno-azioni';
+  const selezioneDipendente = document.createElement('input');
+  selezioneDipendente.type = 'checkbox';
+  selezioneDipendente.className = 'selezione-turno';
+  selezioneDipendente.checked = row._turniSelezionati.has(indice);
+  selezioneDipendente.setAttribute(
+    'aria-label',
+    `Seleziona turno ${indice + 1} di ${row._dati.nome || 'dipendente'} per copiare gli orari`
+  );
+  selezioneDipendente.addEventListener('change', () => {
+    impostaSelezioneTurno(row, indice, selezioneDipendente.checked);
+  });
   if (eliminabile) {
     const btnEliminaTurno = document.createElement('button');
     btnEliminaTurno.type = 'button';
     btnEliminaTurno.className = 'btn-elimina-turno';
-    btnEliminaTurno.textContent = 'Elimina';
-    btnEliminaTurno.title = 'Elimina turno';
+    const immagineElimina = document.createElement('img');
+    immagineElimina.src = 'assets/icons/elimina.png';
+    immagineElimina.alt = '';
+    btnEliminaTurno.appendChild(immagineElimina);
+    btnEliminaTurno.title = 'Elimina turno extra';
+    btnEliminaTurno.setAttribute('aria-label', 'Elimina turno extra');
     btnEliminaTurno.disabled = row.dataset.modifica !== 'true';
     btnEliminaTurno.addEventListener('click', () => {
       const intervallo = `${inputInizio.value || 'HH:MM'} - ${inputFine.value || 'HH:MM'}`;
+      const eraSelezionato = row._turniSelezionati.has(indice);
+      const giornoVisualizzato = selettoreGiorno.value;
+      if (eraSelezionato) {
+        eliminazioniTurnoInAttesa = [{ row, indice, giornoSorgente: giornoVisualizzato, intervallo }];
+        aggiornaStatoControlliCopia();
+        apriCopiaGiorni();
+        return;
+      }
       if (!window.confirm(`Sei sicuro di voler eliminare il turno ${intervallo}?`)) return;
-      div.remove();
-      aggiornaTotali(row);
-      aggiornaDatiRiga(row);
+      if (!eliminaTurnoGiorno(row, giornoVisualizzato, indice)) return;
+      row._turniSelezionati.delete(indice);
+      aggiornaGiorno();
     });
-    div.appendChild(btnEliminaTurno);
+    azioni.appendChild(btnEliminaTurno);
+  } else if (aggiungibile) {
+    const btnAggiungiTurno = document.createElement('button');
+    btnAggiungiTurno.type = 'button';
+    btnAggiungiTurno.className = 'btn-add-turno';
+    const immagineAggiungi = document.createElement('img');
+    immagineAggiungi.src = 'assets/icons/+.png';
+    immagineAggiungi.alt = '';
+    btnAggiungiTurno.appendChild(immagineAggiungi);
+    btnAggiungiTurno.title = 'Aggiungi secondo turno';
+    btnAggiungiTurno.setAttribute('aria-label', 'Aggiungi secondo turno');
+    btnAggiungiTurno.disabled = row.dataset.modifica !== 'true';
+    btnAggiungiTurno.addEventListener('click', () => {
+      const tdOrari = row.querySelector('.cell-orari');
+      if (tdOrari.querySelectorAll('.turno').length >= 2) return;
+      tdOrari.appendChild(creaTurno(row, {}, true, false, 1));
+      row._dati.giorni[selettoreGiorno.value] = leggiTurni(row);
+      if (!row._dati.inizializzato) row._dati.turni = leggiTurni(row);
+      aggiornaDatiRiga(row);
+      aggiornaGiorno();
+      const turnoAggiunto = tdOrari.querySelectorAll('.turno')[1];
+      if (turnoAggiunto) {
+        turnoAggiunto.classList.remove('turno-entrata');
+        void turnoAggiunto.offsetWidth;
+        turnoAggiunto.classList.add('turno-entrata');
+      }
+    });
+    azioni.appendChild(btnAggiungiTurno);
   }
+  azioni.appendChild(selezioneDipendente);
+  div.append(inputInizio, sep, inputFine, azioni);
   return div;
 }
 
@@ -1266,6 +1838,7 @@ function aggiungiDipendente(dati = {}) {
   row.className = 'dip-row';
   row.dataset.id = dati.id || `dipendente-${Date.now()}-${prossimoId++}`;
   row.dataset.modifica = dati.nome || dati.turni ? 'false' : 'true';
+  row._turniSelezionati = new Set();
   row._dati = {
     nome: dati.nome || '',
     turni: dati.turni && dati.turni.length ? dati.turni : [{}],
@@ -1302,12 +1875,22 @@ function aggiungiDipendente(dati = {}) {
   const btnModifica = document.createElement('button');
   btnModifica.type = 'button';
   btnModifica.className = 'btn-modifica';
-  btnModifica.textContent = row.dataset.modifica === 'true' ? 'Salva' : 'Modifica';
+  btnModifica.setAttribute('aria-label', row.dataset.modifica === 'true' ? 'Salva' : 'Modifica');
+  btnModifica.title = row.dataset.modifica === 'true' ? 'Salva' : 'Modifica';
+  const iconaModifica = document.createElement('img');
+  iconaModifica.src = row.dataset.modifica === 'true' ? 'assets/icons/Save.png' : 'assets/icons/Edit.png';
+  iconaModifica.alt = '';
+  btnModifica.appendChild(iconaModifica);
   btnModifica.addEventListener('click', () => impostaModifica(row, btnModifica));
   const btnElimina = document.createElement('button');
   btnElimina.type = 'button';
   btnElimina.className = 'btn-elimina';
-  btnElimina.textContent = 'Elimina';
+  btnElimina.setAttribute('aria-label', 'Elimina');
+  btnElimina.title = 'Elimina';
+  const iconaElimina = document.createElement('img');
+  iconaElimina.src = 'assets/icons/elimina.png';
+  iconaElimina.alt = '';
+  btnElimina.appendChild(iconaElimina);
   btnElimina.hidden = row.dataset.modifica !== 'true';
   btnElimina.addEventListener('click', () => eliminaDipendente(row));
   azioni.append(btnModifica, btnElimina);
@@ -1317,18 +1900,13 @@ function aggiungiDipendente(dati = {}) {
   const tdOrari = document.createElement('td');
   tdOrari.className = 'cell-orari';
   const turni = row._dati.giorni[selettoreGiorno.value] || row._dati.turni;
-  turni.forEach((turno, indice) => tdOrari.appendChild(creaTurno(row, turno, indice > 0)));
-
-  // Bottone + turno
-  const btnTurno = document.createElement('button');
-  btnTurno.className = 'btn-add-turno';
-  btnTurno.textContent = '+ turno';
-  btnTurno.disabled = row.dataset.modifica !== 'true';
-  btnTurno.addEventListener('click', () => {
-    tdOrari.insertBefore(creaTurno(row, {}, true), btnTurno);
-    aggiornaDatiRiga(row);
-  });
-  tdOrari.appendChild(btnTurno);
+  turni.forEach((turno, indice) => tdOrari.appendChild(creaTurno(
+    row,
+    turno,
+    indice > 0,
+    turni.length === 1 && indice === 0,
+    indice
+  )));
 
   // Cella totale
   const tdTot = document.createElement('td');
@@ -1341,24 +1919,39 @@ function aggiungiDipendente(dati = {}) {
   row.appendChild(tdOrari);
   row.appendChild(tdTot);
   dipBody.appendChild(row);
+  tdOrari.querySelectorAll('.turno').forEach(turno => {
+    osservatoreAltezzeTurniAgenda.observe(turno);
+  });
   configuraTrascinamento(row);
 
   aggiornaTotali(row);
+  aggiornaStatoControlliCopia();
   salvaDipendenti();
+  if (!caricamentoInCorso) {
+    animaRigaEntrata(row);
+    const rigaAgenda = [...agendaBody.querySelectorAll('.dip-row')]
+      .find(riga => riga.dataset.id === row.dataset.id);
+    if (rigaAgenda) animaRigaEntrata(rigaAgenda);
+  }
   if (!dati.nome && !dati.turni) inputNome.focus();
 }
 
 function impostaModifica(row, btnModifica) {
   const inModifica = row.dataset.modifica !== 'true';
   row.dataset.modifica = inModifica ? 'true' : 'false';
-  row.querySelectorAll('.cell-nome input, .turno input').forEach(input => {
+  row.querySelectorAll('.cell-nome input, .turno input:not(.selezione-turno)').forEach(input => {
     input.disabled = !inModifica;
   });
-  row.querySelector('.btn-add-turno').disabled = !inModifica;
+  row.querySelectorAll('.btn-add-turno, .btn-elimina-turno').forEach(button => {
+    button.disabled = !inModifica;
+  });
   row.querySelectorAll('.btn-elimina-turno').forEach(button => {
     button.disabled = !inModifica;
   });
-  btnModifica.textContent = inModifica ? 'Salva' : 'Modifica';
+  const etichettaModifica = inModifica ? 'Salva' : 'Modifica';
+  btnModifica.setAttribute('aria-label', etichettaModifica);
+  btnModifica.title = etichettaModifica;
+  btnModifica.querySelector('img').src = inModifica ? 'assets/icons/Save.png' : 'assets/icons/Edit.png';
   row.querySelector('.btn-elimina').hidden = !inModifica;
   impostaNomeSuRighe(row.querySelector('.nome-dipendente-testo'), row._dati.nome);
   if (!inModifica) salvaDipendenti();
@@ -1395,10 +1988,29 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function eliminaDipendente(row) {
+  if (row.classList.contains('riga-uscita')) return;
   const nome = row.querySelector('.cell-nome input').value.trim() || 'questo dipendente';
   if (!window.confirm(`Sei sicuro di voler eliminare ${nome}?`)) return;
-  row.remove();
-  salvaDipendenti();
+  row.classList.add('riga-uscita');
+  const rigaAgenda = [...agendaBody.querySelectorAll('.dip-row')]
+    .find(riga => riga.dataset.id === row.dataset.id);
+  rigaAgenda?.classList.add('riga-uscita');
+  row.querySelectorAll('input, button').forEach(controllo => {
+    controllo.disabled = true;
+  });
+  const rimuoviDipendente = () => {
+    row.remove();
+    salvaDipendenti();
+  };
+  const ultimaCella = row.querySelector('td:last-child');
+  if (!ultimaCella) {
+    rimuoviDipendente();
+    return;
+  }
+  ultimaCella.addEventListener('animationend', rimuoviDipendente, { once: true });
+  window.setTimeout(() => {
+    if (row.isConnected) rimuoviDipendente();
+  }, 650);
 }
 
 function aggiornaAzioniOrdine() {
@@ -1522,6 +2134,8 @@ function caricaDipendenti() {
       ordinamentoSalvato === 'totale' || ordinamentoSalvato === 'personalizzato') {
       selettoreOrdinamento.value = ordinamentoSalvato;
     }
+    aggiornaSelettoreAnimato(selettoreGiorno);
+    aggiornaSelettoreAnimato(selettoreOrdinamento);
     aggiornaAzioniOrdine();
     caricamentoInCorso = true;
     dipendenti.forEach(aggiungiDipendente);
@@ -1537,13 +2151,71 @@ function caricaDipendenti() {
   }
 }
 
+[
+  selettoreGiorno,
+  selettoreOrdinamento,
+  agendaSelettoreOrdinamento
+].forEach(inizializzaSelettoreAnimato);
+document.addEventListener('click', chiudiSelettoriAnimatiFuori);
+
 btnAggiungi.addEventListener('click', aggiungiDipendente);
 selettoreOrdinamento.addEventListener('change', ordinaDipendenti);
-selettoreGiorno.addEventListener('change', aggiornaGiorno);
+selettoreGiorno.addEventListener('change', () => {
+  aggiornaColoriGiorniCopia();
+  aggiornaGiorno();
+});
 btnSalvaOrdine.addEventListener('click', salvaOrdinePersonalizzato);
-btnAggiungiTuttiGiorni.addEventListener('click', aggiungiOrarioATuttiIGiorni);
+document.querySelectorAll('.giorno-destinazione input').forEach(checkbox => {
+  checkbox.addEventListener('change', aggiornaStatoControlliCopia);
+});
+document.querySelectorAll('.giorni-sorgente-pulsanti button').forEach(button => {
+  button.addEventListener('click', () => {
+    if (selettoreGiorno.value === button.dataset.giorno) {
+      button.classList.remove('giorno-premuto');
+      void button.offsetWidth;
+      button.classList.add('giorno-premuto');
+      return;
+    }
+    selettoreGiorno.value = button.dataset.giorno;
+    selettoreGiorno.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+});
+btnApriCopiaGiorni.addEventListener('click', apriCopiaGiorni);
+btnChiudiCopiaGiorni.addEventListener('click', chiudiCopiaGiorni);
+popupCopiaGiorni.addEventListener('click', evento => {
+  if (evento.target === popupCopiaGiorni) chiudiCopiaGiorni();
+});
+document.addEventListener('keydown', evento => {
+  if (evento.key === 'Escape' && !popupCopiaGiorni.hidden) chiudiCopiaGiorni();
+});
+btnApplicaGiorniSelezionati.addEventListener('click', () => {
+  const giorni = [...document.querySelectorAll('.giorno-destinazione input:checked')]
+    .map(checkbox => checkbox.value);
+  if (eliminazioniTurnoInAttesa.length > 0) {
+    const intervallo = eliminazioniTurnoInAttesa.map(({ intervallo }) => intervallo).join(', ');
+    if (!window.confirm(`Confermi l'eliminazione del turno ${intervallo} dal giorno sorgente e dai giorni selezionati (${giorni.join(', ')})?`)) return;
+  }
+  applicaCopiaGiorni(giorni);
+  chiudiCopiaGiorni();
+});
+btnApplicaPopupTuttiGiorni.addEventListener('click', () => {
+  if (eliminazioniTurnoInAttesa.length > 0) {
+    const intervallo = eliminazioniTurnoInAttesa.map(({ intervallo }) => intervallo).join(', ');
+    if (!window.confirm(`Confermi l'eliminazione del turno ${intervallo} da tutti i giorni?`)) return;
+  }
+  applicaCopiaGiorni(GIORNI_SETTIMANA);
+  chiudiCopiaGiorni();
+});
+btnApplicaTuttiGiorni.addEventListener('click', () => {
+  if (eliminazioniTurnoInAttesa.length > 0) {
+    const intervallo = eliminazioniTurnoInAttesa.map(({ intervallo }) => intervallo).join(', ');
+    if (!window.confirm(`Confermi l'eliminazione del turno ${intervallo} da tutti i giorni?`)) return;
+  }
+  applicaCopiaGiorni(GIORNI_SETTIMANA);
+});
 agendaSelettoreOrdinamento.addEventListener('change', () => {
   selettoreOrdinamento.value = agendaSelettoreOrdinamento.value;
+  aggiornaSelettoreAnimato(selettoreOrdinamento);
   ordinaDipendenti();
 });
 agendaBtnCompletaGiorno.addEventListener('click', segnaGiornoCompletato);
@@ -1560,18 +2232,30 @@ riepilogoMeseVisibile.addEventListener('click', () => {
     riepilogoMese.focus();
   }
 });
+function aggiungiSuggerimentoAssenza(testo) {
+  const valore = testo.trim();
+  if (!valore) return;
+  if (!suggerimentiAssenza.includes(valore)) {
+    suggerimentiAssenza.push(valore);
+    salvaSuggerimentiAssenza();
+    renderSuggerimentiAssenza();
+  }
+}
 btnAggiungiSuggerimento.addEventListener('click', () => {
+  const testo = motivazioneAssenza.value.trim();
+  if (testo) {
+    aggiungiSuggerimentoAssenza(testo);
+    nuovoSuggerimento.value = '';
+    nuovoSuggerimentoArea.hidden = true;
+    return;
+  }
   nuovoSuggerimentoArea.hidden = false;
   nuovoSuggerimento.focus();
 });
 function salvaNuovoSuggerimento() {
-  const testo = nuovoSuggerimento.value.trim();
+  const testo = nuovoSuggerimento.value;
   if (!testo) return;
-  if (!suggerimentiAssenza.includes(testo)) {
-    suggerimentiAssenza.push(testo);
-    salvaSuggerimentiAssenza();
-    renderSuggerimentiAssenza();
-  }
+  aggiungiSuggerimentoAssenza(testo);
   nuovoSuggerimento.value = '';
   nuovoSuggerimentoArea.hidden = true;
 }

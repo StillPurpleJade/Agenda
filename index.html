@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css?v=20261012-23">
-  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="stylesheet" href="style.css?v=20261015-49">
+  <link rel="icon" type="image/png" href="assets/icons/logo.png">
   <link rel="apple-touch-icon" href="App%20Logo.png">
   <title>Agenda</title>
 </head>
@@ -17,8 +17,20 @@
   <header class="app-header" data-tab="agenda">
     <div class="app-header-top">
       <div class="app-brand">
-        <span class="app-version">v.1.5</span>
-        <img src="logo.png" alt="Logo Agenda">
+        <span class="app-version">v.1.6</span>
+        <img src="assets/icons/logo.png" alt="Logo Agenda">
+      </div>
+      <div class="dipendenti-giorno-sorgente">
+        <label for="selettore-giorno" class="sr-only">Giorno visualizzato</label>
+        <select id="selettore-giorno" aria-label="Giorno visualizzato">
+          <option value="lunedi">LUNEDÌ</option>
+          <option value="martedi">MARTEDÌ</option>
+          <option value="mercoledi">MERCOLEDÌ</option>
+          <option value="giovedi">GIOVEDÌ</option>
+          <option value="venerdi">VENERDÌ</option>
+          <option value="sabato">SABATO</option>
+          <option value="domenica">DOMENICA</option>
+        </select>
       </div>
       <div class="header-actions">
         <button id="agenda-btn-completa-giorno" class="btn-salva-ordine" type="button">Segna giorno come completato</button>
@@ -45,19 +57,17 @@
           <button id="btn-salva-ordine" class="btn-salva-ordine" type="button">Salva ordine</button>
         </div>
         <div class="dipendenti-giorno-controlli">
-          <label for="selettore-giorno" class="sr-only">Giorno visualizzato</label>
-          <select id="selettore-giorno" aria-label="Giorno visualizzato">
-            <option value="lunedi">LUNEDÌ</option>
-            <option value="martedi">MARTEDÌ</option>
-            <option value="mercoledi">MERCOLEDÌ</option>
-            <option value="giovedi">GIOVEDÌ</option>
-            <option value="venerdi">VENERDÌ</option>
-            <option value="sabato">SABATO</option>
-            <option value="domenica">DOMENICA</option>
-          </select>
-          <button id="btn-aggiungi-tutti-giorni" class="btn-aggiungi-tutti-giorni" type="button">
-            Aggiungi a tutti i giorni
-          </button>
+          <div class="giorni-sorgente-pulsanti" role="group" aria-label="Seleziona giorno sorgente">
+            <button type="button" data-giorno="lunedi" aria-label="Lunedì"></button>
+            <button type="button" data-giorno="martedi" aria-label="Martedì"></button>
+            <button type="button" data-giorno="mercoledi" aria-label="Mercoledì"></button>
+            <button type="button" data-giorno="giovedi" aria-label="Giovedì"></button>
+            <button type="button" data-giorno="venerdi" aria-label="Venerdì"></button>
+            <button type="button" data-giorno="sabato" aria-label="Sabato"></button>
+            <button type="button" data-giorno="domenica" aria-label="Domenica"></button>
+          </div>
+          <button id="btn-apri-copia-giorni" type="button" disabled>Applica selezionati</button>
+          <button id="btn-applica-tutti-giorni" type="button" disabled>Applica a tutti i giorni</button>
         </div>
       </div>
     </div>
@@ -94,28 +104,32 @@
 
   <nav class="tabs">
     <button class="tab" data-tab="dipendenti" aria-label="Dipendenti">
-      <img src="Dipendenti1.png" data-icon-off="Dipendenti1.png" data-icon-on="Dipendenti2.png" alt="">
+      <img src="assets/icons/Dipendenti1.png" data-icon-off="assets/icons/Dipendenti1.png" data-icon-on="assets/icons/Dipendenti2.png" alt="">
       <span>Dipendenti</span>
     </button>
     <button class="tab active" data-tab="agenda" aria-label="Agenda">
-      <img src="Agenda2.png" data-icon-off="Agenda1.png" data-icon-on="Agenda2.png" alt="">
+      <img src="assets/icons/Agenda2.png" data-icon-off="assets/icons/Agenda1.png" data-icon-on="assets/icons/Agenda2.png" alt="">
       <span>Agenda</span>
     </button>
     <button class="tab" data-tab="riepilogo" aria-label="Riepilogo">
-      <img src="Riepilogo1.png" data-icon-off="Riepilogo1.png" data-icon-on="Ripeilogo2.png" alt="">
+      <img src="assets/icons/Riepilogo1.png" data-icon-off="assets/icons/Riepilogo1.png" data-icon-on="assets/icons/Ripeilogo2.png" alt="">
       <span>Riepilogo</span>
     </button>
   </nav>
 
   <main>
     <section id="dipendenti" class="page" hidden>
-      <table class="dip-table">
-        <tbody id="dip-body">
-          <!-- Le righe dei dipendenti vanno qui -->
-        </tbody>
-      </table>
-      <button id="btn-aggiungi" class="btn-add">+</button>
-      <p class="save-status">Salvataggio automatico attivo su questo dispositivo</p>
+      <div class="dipendenti-copy-layout">
+        <div class="dipendenti-lista">
+          <table class="dip-table">
+            <tbody id="dip-body">
+              <!-- Le righe dei dipendenti vanno qui -->
+            </tbody>
+          </table>
+          <button id="btn-aggiungi" class="btn-add">+</button>
+          <p class="save-status">Salvataggio automatico attivo su questo dispositivo</p>
+        </div>
+      </div>
     </section>
 
     <section id="agenda" class="page">
@@ -140,6 +154,49 @@
 
   <div class="riepilogo-scroll-fisso" aria-label="Scorrimento orizzontale del calendario" tabindex="0">
     <div class="riepilogo-scroll-fisso-contenuto"></div>
+  </div>
+
+  <div id="popup-copia-giorni" class="popup-copia-giorni" hidden>
+    <aside class="pannello-copia-giorni" role="dialog" aria-modal="true" aria-labelledby="titolo-copia-giorni">
+      <div class="intestazione-copia-giorni">
+        <h2 id="titolo-copia-giorni">Giorni destinazione</h2>
+        <button id="btn-chiudi-copia-giorni" type="button" aria-label="Chiudi">×</button>
+      </div>
+      <div class="lista-giorni-destinazione">
+        <label class="giorno-destinazione" data-giorno="lunedi">
+          <input type="checkbox" value="lunedi">
+          <span>LUNEDÌ</span>
+        </label>
+        <label class="giorno-destinazione" data-giorno="martedi">
+          <input type="checkbox" value="martedi">
+          <span>MARTEDÌ</span>
+        </label>
+        <label class="giorno-destinazione" data-giorno="mercoledi">
+          <input type="checkbox" value="mercoledi">
+          <span>MERCOLEDÌ</span>
+        </label>
+        <label class="giorno-destinazione" data-giorno="giovedi">
+          <input type="checkbox" value="giovedi">
+          <span>GIOVEDÌ</span>
+        </label>
+        <label class="giorno-destinazione" data-giorno="venerdi">
+          <input type="checkbox" value="venerdi">
+          <span>VENERDÌ</span>
+        </label>
+        <label class="giorno-destinazione" data-giorno="sabato">
+          <input type="checkbox" value="sabato">
+          <span>SABATO</span>
+        </label>
+        <label class="giorno-destinazione" data-giorno="domenica">
+          <input type="checkbox" value="domenica">
+          <span>DOMENICA</span>
+        </label>
+      </div>
+      <div class="azioni-copia-giorni">
+        <button id="btn-applica-giorni-selezionati" type="button" disabled>Conferma copia</button>
+        <button id="btn-applica-popup-tutti-giorni" type="button" disabled>Applica a tutti i giorni</button>
+      </div>
+    </aside>
   </div>
 
   <div id="popup-assenza" class="popup-assenza" hidden>
@@ -172,6 +229,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261012-21"></script>
+  <script src="app.js?v=20261015-49"></script>
 </body>
 </html>
