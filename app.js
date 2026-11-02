@@ -1,5 +1,36 @@
 // --- Navigazione tab ---
 const appHeader = document.querySelector('.app-header');
+const TEMA_STORAGE_KEY = 'oreLavoroTema';
+const btnTema = document.getElementById('btn-tema');
+const iconaTema = document.getElementById('icona-tema');
+const metaTema = document.querySelector('meta[name="theme-color"]');
+
+function aggiornaTema(tema) {
+  const temaChiaro = tema === 'light';
+  document.body.classList.toggle('light-mode', temaChiaro);
+  iconaTema.src = temaChiaro ? 'assets/icons/Light.png' : 'assets/icons/Dark.png';
+  btnTema.setAttribute('aria-label', `Attiva modalità ${temaChiaro ? 'scura' : 'chiara'}`);
+  btnTema.title = `Attiva modalità ${temaChiaro ? 'scura' : 'chiara'}`;
+  metaTema.content = temaChiaro ? '#f5f2fa' : '#000000';
+}
+
+let temaCorrente = 'dark';
+try {
+  if (localStorage.getItem(TEMA_STORAGE_KEY) === 'light') temaCorrente = 'light';
+} catch (error) {
+  console.error('Impossibile leggere il tema salvato:', error);
+}
+aggiornaTema(temaCorrente);
+btnTema.addEventListener('click', () => {
+  temaCorrente = temaCorrente === 'light' ? 'dark' : 'light';
+  aggiornaTema(temaCorrente);
+  try {
+    localStorage.setItem(TEMA_STORAGE_KEY, temaCorrente);
+  } catch (error) {
+    console.error('Impossibile salvare il tema:', error);
+    window.alert('Il tema è stato cambiato, ma non è stato possibile salvarlo su questo dispositivo.');
+  }
+});
 
 function aggiornaIconeTab() {
   document.querySelectorAll('.tab').forEach(tab => {
@@ -114,6 +145,7 @@ const agendaAvvisoGiorni = document.getElementById('agenda-avviso-giorni');
 const agendaGiornoPrecedente = document.getElementById('agenda-giorno-precedente');
 const agendaGiornoSuccessivo = document.getElementById('agenda-giorno-successivo');
 const riepilogoMese = document.getElementById('riepilogo-mese');
+const riepilogoMeseNome = document.getElementById('riepilogo-mese-nome');
 
 function inizializzaSelettoreAnimato(select) {
   const etichetta = select.getAttribute('aria-label') ||
@@ -229,6 +261,7 @@ function chiudiSelettoriAnimatiFuori(evento) {
   });
 }
 const riepilogoMeseVisibile = document.getElementById('riepilogo-mese-visibile');
+const riepilogoStampaTitolo = document.getElementById('riepilogo-stampa-titolo');
 const riepilogoGiorniNonCompletati = document.getElementById('riepilogo-giorni-non-completati');
 const riepilogo = document.getElementById('riepilogo');
 const riepilogoMesePrecedente = document.getElementById('riepilogo-mese-precedente');
@@ -252,6 +285,14 @@ const dettaglioAssenzaTesto = document.getElementById('dettaglio-assenza-testo')
 const btnChiudiDettaglioAssenza = document.getElementById('btn-chiudi-dettaglio-assenza');
 const btnEsportaMese = document.getElementById('btn-esporta-mese');
 const btnImportaMese = document.getElementById('btn-importa-mese');
+const btnStampaMese = document.getElementById('btn-stampa-mese');
+const riepilogoAnteprima = document.getElementById('riepilogo-anteprima');
+const riepilogoAnteprimaTitolo = document.getElementById('riepilogo-anteprima-titolo');
+const riepilogoAnteprimaDocumento = document.getElementById('riepilogo-anteprima-documento');
+const riepilogoDocumentoInquadratura = document.querySelector('.riepilogo-documento-inquadratura');
+const btnScaricaRiepilogoPdf = document.getElementById('btn-scarica-riepilogo-pdf');
+const btnStampaRiepilogo = document.getElementById('btn-stampa-riepilogo');
+const btnChiudiRiepilogoAnteprima = document.getElementById('btn-chiudi-riepilogo-anteprima');
 
 let sincronizzaScorrimentoRiepilogo = false;
 let caricamentoInCorso = false;
@@ -500,6 +541,9 @@ function formattaDifferenza(minuti) {
 function aggiornaMeseRiepilogoVisibile() {
   const [anno, mese] = riepilogoMese.value.split('-');
   riepilogoMeseVisibile.value = anno && mese ? `${mese} ${anno}` : '';
+  riepilogoMeseNome.textContent = anno && mese
+    ? new Intl.DateTimeFormat('it-IT', { month: 'long' }).format(new Date(Number(anno), Number(mese) - 1, 1)).toLocaleUpperCase('it-IT')
+    : '';
 }
 
 function impostaNomeSuRighe(elemento, nome, abbrevia = false) {
@@ -567,6 +611,10 @@ function aggiornaRiepilogo() {
   aggiornaMeseRiepilogoVisibile();
   aggiornaAvvisoRiepilogoGiorniNonCompletati();
   const [anno, mese] = riepilogoMese.value.split('-').map(Number);
+  const meseStampabile = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric' })
+    .format(new Date(anno, mese - 1, 1));
+  riepilogoStampaTitolo.textContent = meseStampabile.charAt(0).toLocaleUpperCase('it-IT') +
+    meseStampabile.slice(1);
   const giorniNelMese = new Date(anno, mese, 0).getDate();
   riepilogoHead.innerHTML = '';
   riepilogoBody.innerHTML = '';
@@ -655,6 +703,222 @@ function aggiornaRiepilogo() {
   });
   portaRiepilogoAlGiornoOggi();
   aggiornaBarraScorrimentoRiepilogo();
+}
+
+function apriAnteprimaRiepilogo() {
+  aggiornaRiepilogo();
+  riepilogoAnteprimaTitolo.textContent = riepilogoStampaTitolo.textContent;
+  const pagina = document.createElement('article');
+  pagina.className = 'riepilogo-documento-pagina';
+  const titolo = document.createElement('h1');
+  titolo.className = 'riepilogo-documento-titolo';
+  titolo.textContent = riepilogoStampaTitolo.textContent;
+  const tabella = riepilogoTabellaScroll.querySelector('table').cloneNode(true);
+  tabella.classList.remove('riepilogo-table');
+  tabella.classList.add('riepilogo-documento-tabella');
+  pagina.append(titolo, tabella);
+  riepilogoDocumentoInquadratura.replaceChildren(pagina);
+  riepilogoAnteprima.showModal();
+  adattaAnteprimaDocumento();
+}
+
+function adattaAnteprimaDocumento() {
+  const pagina = riepilogoDocumentoInquadratura.firstElementChild;
+  if (!pagina) return;
+  pagina.style.transform = 'none';
+  const larghezzaPagina = pagina.offsetWidth;
+  const larghezzaDisponibile = Math.max(0, riepilogoAnteprimaDocumento.clientWidth - 4);
+  const scala = Math.min(1, larghezzaDisponibile / larghezzaPagina);
+  pagina.style.transform = `scale(${scala})`;
+  riepilogoDocumentoInquadratura.style.width = `${larghezzaPagina * scala}px`;
+  riepilogoDocumentoInquadratura.style.height = `${pagina.offsetHeight * scala}px`;
+}
+
+const osservatoreAnteprimaRiepilogo = new ResizeObserver(adattaAnteprimaDocumento);
+osservatoreAnteprimaRiepilogo.observe(riepilogoAnteprimaDocumento);
+
+function stampaRiepilogo() {
+  const titoloOriginale = document.title;
+  document.title = `Riepilogo ${riepilogoStampaTitolo.textContent}`;
+  window.addEventListener('afterprint', () => {
+    document.title = titoloOriginale;
+  }, { once: true });
+  window.print();
+}
+
+function codificaTestoPdf(testo) {
+  const mappaWinAnsi = new Map([
+    [0x20ac, 0x80], [0x201a, 0x82], [0x0192, 0x83], [0x201e, 0x84],
+    [0x2026, 0x85], [0x2020, 0x86], [0x2021, 0x87], [0x02c6, 0x88],
+    [0x2030, 0x89], [0x0160, 0x8a], [0x2039, 0x8b], [0x0152, 0x8c],
+    [0x017d, 0x8e], [0x2018, 0x91], [0x2019, 0x92], [0x201c, 0x93],
+    [0x201d, 0x94], [0x2022, 0x95], [0x2013, 0x96], [0x2014, 0x97],
+    [0x02dc, 0x98], [0x2122, 0x99], [0x0161, 0x9a], [0x203a, 0x9b],
+    [0x0153, 0x9c], [0x017e, 0x9e], [0x0178, 0x9f]
+  ]);
+  return [...testo].map(carattere => {
+    const codice = carattere.codePointAt(0);
+    const byte = mappaWinAnsi.get(codice) ?? (codice <= 0xff ? codice : 0x3f);
+    return byte.toString(16).padStart(2, '0');
+  }).join('').toUpperCase();
+}
+
+function preparaRighePdf(tabella) {
+  return [...tabella.rows].map(riga => [...riga.cells].map(cella => {
+    const valori = [...cella.querySelectorAll('.riepilogo-valore')].map(valore => valore.textContent.trim());
+    const testo = valori.length > 0 ? valori : [cella.innerText.trim()];
+    return testo.filter(Boolean);
+  }));
+}
+
+function creaPdfRiepilogo() {
+  const tabella = riepilogoDocumentoInquadratura.querySelector('.riepilogo-documento-tabella');
+  if (!tabella) throw new Error('Documento di riepilogo non disponibile per il PDF.');
+  const righe = preparaRighePdf(tabella);
+  const intestazione = righe.shift();
+  const numeroGiorni = intestazione.filter((_, indice) =>
+    tabella.rows[0].cells[indice]?.dataset.data
+  ).length;
+  const larghezzaPagina = 297;
+  const altezzaPagina = 210;
+  const margine = 5;
+  const larghezzaTabella = larghezzaPagina - margine * 2;
+  const larghezzaNome = 30;
+  const larghezzaSeparatore = 3;
+  const larghezzaTotale = 20;
+  const larghezzaGiorno = (larghezzaTabella - larghezzaNome - larghezzaSeparatore - larghezzaTotale) /
+    Math.max(numeroGiorni, 1);
+  const larghezze = [larghezzaNome, ...Array(numeroGiorni).fill(larghezzaGiorno), larghezzaSeparatore, larghezzaTotale];
+  const fattore = 72 / 25.4;
+  const altezzaUsabile = altezzaPagina - margine * 2;
+  const titolo = riepilogoStampaTitolo.textContent;
+  const fontSize = 5.5;
+  const altezzaRigaIntestazione = 7;
+  const altezzaLinea = 2.8;
+  const spaziaturaTesto = 1.4;
+  const comandiPagine = [];
+  let comandi = [];
+  let inizioRiga = margine + 11;
+
+  const disegnaTesto = (testo, x, alto, larghezza, font = fontSize) => {
+    const limite = Math.max(1, Math.floor((larghezza * fattore - 2) / (font * 0.53)));
+    const testoAdattato = [...testo].slice(0, limite).join('');
+    if (!testoAdattato) return;
+    const xPt = (x + 0.8) * fattore;
+    const baseline = altezzaPagina * fattore - alto * fattore - font * 0.32;
+    comandi.push(`BT /F1 ${font} Tf ${xPt.toFixed(2)} ${baseline.toFixed(2)} Td <${codificaTestoPdf(testoAdattato)}> Tj ET`);
+  };
+
+  const disegnaRiga = (celle, alto, intestazioneRiga = false) => {
+    let x = margine;
+    celle.forEach((righeCella, indice) => {
+      const larghezza = larghezze[indice] || 0;
+      const xPt = x * fattore;
+      const yPt = altezzaPagina * fattore - (inizioRiga + alto) * fattore;
+      const larghezzaPt = larghezza * fattore;
+      const altezzaPt = alto * fattore;
+      if (larghezza > 0 && indice !== numeroGiorni + 1) {
+        comandi.push(`${xPt.toFixed(2)} ${yPt.toFixed(2)} ${larghezzaPt.toFixed(2)} ${altezzaPt.toFixed(2)} re S`);
+      }
+      if (larghezza > 0 && righeCella.length > 0) {
+        const linee = righeCella.slice(0, Math.max(1, Math.floor((alto - spaziaturaTesto) / altezzaLinea)));
+        const altezzaTesto = linee.length * altezzaLinea;
+        const primoAlto = inizioRiga + (alto - altezzaTesto) / 2 + altezzaLinea / 2;
+        linee.forEach((linea, indiceLinea) => {
+          disegnaTesto(linea, x, primoAlto + indiceLinea * altezzaLinea, larghezza, intestazioneRiga ? 5 : fontSize);
+        });
+      }
+      x += larghezza;
+    });
+    inizioRiga += alto;
+  };
+
+  const aggiungiIntestazionePagina = () => {
+    comandi = [];
+    inizioRiga = margine + 10;
+    disegnaTesto(titolo, margine, margine + 2, larghezzaTabella, 14);
+    disegnaRiga(intestazione, altezzaRigaIntestazione, true);
+  };
+
+  aggiungiIntestazionePagina();
+  righe.forEach(celle => {
+    const celleAvvolte = celle.map((valori, indice) => {
+      const larghezza = larghezze[indice] || 0;
+      const limite = Math.max(1, Math.floor((larghezza * fattore - 2) / (fontSize * 0.53)));
+      return valori.flatMap(valore => {
+        if (indice !== 0 || [...valore].length <= limite) return [valore];
+        const parole = valore.split(/\s+/);
+        const linee = [];
+        let linea = '';
+        parole.forEach(parola => {
+          const candidata = linea ? `${linea} ${parola}` : parola;
+          if (candidata.length > limite && linea) {
+            linee.push(linea);
+            linea = parola;
+          } else {
+            linea = candidata;
+          }
+        });
+        if (linea) linee.push(linea);
+        return linee;
+      });
+    });
+    const altezza = Math.max(6, Math.max(...celleAvvolte.map(linee => linee.length)) * altezzaLinea + spaziaturaTesto);
+    if (inizioRiga + altezza > altezzaUsabile + margine) {
+      comandiPagine.push(comandi.join('\n'));
+      aggiungiIntestazionePagina();
+    }
+    disegnaRiga(celleAvvolte, altezza);
+  });
+  comandiPagine.push(comandi.join('\n'));
+
+  const oggetti = [];
+  const aggiungiOggetto = contenuto => {
+    oggetti.push(contenuto);
+    return oggetti.length;
+  };
+  const riferimentiPagine = comandiPagine.map((_, indice) => `${4 + indice * 2} 0 R`).join(' ');
+  aggiungiOggetto('<< /Type /Catalog /Pages 2 0 R >>');
+  aggiungiOggetto(`<< /Type /Pages /Kids [${riferimentiPagine}] /Count ${comandiPagine.length} >>`);
+  aggiungiOggetto('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+
+  comandiPagine.forEach(contenuto => {
+    const contenutoId = oggetti.length + 2;
+    aggiungiOggetto(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${(larghezzaPagina * fattore).toFixed(2)} ${(altezzaPagina * fattore).toFixed(2)}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contenutoId} 0 R >>`);
+    aggiungiOggetto(`<< /Length ${contenuto.length} >>\nstream\n${contenuto}\nendstream`);
+  });
+
+  let documento = '%PDF-1.4\n';
+  const offset = [0];
+  oggetti.forEach((oggetto, indice) => {
+    offset.push(documento.length);
+    documento += `${indice + 1} 0 obj\n${oggetto}\nendobj\n`;
+  });
+  const posizioneXref = documento.length;
+  documento += `xref\n0 ${oggetti.length + 1}\n0000000000 65535 f \n`;
+  offset.slice(1).forEach(valore => {
+    documento += `${String(valore).padStart(10, '0')} 00000 n \n`;
+  });
+  documento += `trailer\n<< /Size ${oggetti.length + 1} /Root 1 0 R >>\nstartxref\n${posizioneXref}\n%%EOF`;
+  return new Blob([documento], { type: 'application/pdf' });
+}
+
+function scaricaRiepilogoPdf() {
+  try {
+    const pdf = creaPdfRiepilogo();
+    const url = URL.createObjectURL(pdf);
+    const link = document.createElement('a');
+    const [anno, mese] = riepilogoMese.value.split('-');
+    link.href = url;
+    link.download = `Riepilogo-${anno}-${mese}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    console.error('Impossibile creare il PDF del riepilogo:', error);
+    window.alert('Non è stato possibile creare il PDF del riepilogo.');
+  }
 }
 
 // Calcola ore da "HH:MM" a minuti
@@ -806,7 +1070,13 @@ function aggiornaColoriGiorniCopia() {
   const firme = GIORNI_SETTIMANA.map(giorno => {
     const firma = JSON.stringify(righeConsiderate.map(row => {
       const turni = row._dati.giorni[giorno] || row._dati.turni;
-      return copiaTurni(turni).map(turno => [turno.inizio, turno.fine]);
+      const indiciTurni = row._turniSelezionati.size > 0
+        ? [...row._turniSelezionati].sort((a, b) => a - b)
+        : turni.map((_, indice) => indice);
+      return indiciTurni.map(indice => {
+        const turno = turni[indice];
+        return turno ? [turno.inizio || '', turno.fine || ''] : ['', ''];
+      });
     }));
     conteggi.set(firma, (conteggi.get(firma) || 0) + 1);
     return firma;
@@ -2276,6 +2546,10 @@ popupDettaglioAssenza.addEventListener('click', evento => {
 });
 btnEsportaMese.addEventListener('click', esportaMese);
 btnImportaMese.addEventListener('click', () => fileImportaMese.click());
+btnStampaMese.addEventListener('click', apriAnteprimaRiepilogo);
+btnScaricaRiepilogoPdf.addEventListener('click', scaricaRiepilogoPdf);
+btnStampaRiepilogo.addEventListener('click', stampaRiepilogo);
+btnChiudiRiepilogoAnteprima.addEventListener('click', () => riepilogoAnteprima.close());
 fileImportaMese.addEventListener('change', () => {
   const file = fileImportaMese.files[0];
   if (!file) return;

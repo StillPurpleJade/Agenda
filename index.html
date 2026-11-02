@@ -7,9 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css?v=20261015-49">
+  <link rel="stylesheet" href="style.css?v=20261102-6">
   <link rel="icon" type="image/png" href="assets/icons/logo.png">
-  <link rel="apple-touch-icon" href="App%20Logo.png">
+  <link rel="apple-touch-icon" href="assets/icons/App%20Logo.png">
   <title>Agenda</title>
 </head>
 <body data-tab="agenda">
@@ -17,8 +17,13 @@
   <header class="app-header" data-tab="agenda">
     <div class="app-header-top">
       <div class="app-brand">
-        <span class="app-version">v.1.6</span>
         <img src="assets/icons/logo.png" alt="Logo Agenda">
+        <div class="app-brand-controls">
+          <span class="app-version">v.1.7</span>
+          <button id="btn-tema" class="btn-tema" type="button" aria-label="Attiva modalità chiara" title="Attiva modalità chiara">
+            <img id="icona-tema" src="assets/icons/Dark.png" alt="">
+          </button>
+        </div>
       </div>
       <div class="dipendenti-giorno-sorgente">
         <label for="selettore-giorno" class="sr-only">Giorno visualizzato</label>
@@ -37,7 +42,10 @@
         <div class="riepilogo-controlli">
           <button id="riepilogo-mese-precedente" type="button" aria-label="Mese precedente">&lt;</button>
           <div class="selettore-mese-riepilogo">
-            <input id="riepilogo-mese-visibile" type="text" readonly aria-hidden="true">
+            <div class="selettore-mese-valori">
+              <input id="riepilogo-mese-visibile" type="text" readonly aria-hidden="true">
+              <span id="riepilogo-mese-nome"></span>
+            </div>
             <input id="riepilogo-mese" type="month" aria-label="Mese riepilogo">
           </div>
           <button id="riepilogo-mese-successivo" type="button" aria-label="Mese successivo">&gt;</button>
@@ -98,6 +106,7 @@
       <div class="riepilogo-import-export">
         <button id="btn-esporta-mese" type="button">Esporta mese</button>
         <button id="btn-importa-mese" type="button">Importa mese</button>
+        <button id="btn-stampa-mese" type="button">Stampa mese</button>
       </div>
     </div>
   </header>
@@ -142,6 +151,7 @@
 
     <section id="riepilogo" class="page" hidden>
       <p id="riepilogo-giorni-non-completati" class="riepilogo-giorni-non-completati" hidden></p>
+      <h1 id="riepilogo-stampa-titolo" class="riepilogo-stampa-titolo"></h1>
       <div class="riepilogo-tabella-scroll">
         <table class="riepilogo-table">
           <thead id="riepilogo-head"></thead>
@@ -151,6 +161,20 @@
       <input id="file-importa-mese" type="file" accept="application/json,.json" hidden>
     </section>
   </main>
+
+  <dialog id="riepilogo-anteprima" class="riepilogo-anteprima" aria-labelledby="riepilogo-anteprima-titolo">
+    <div class="riepilogo-anteprima-barra">
+      <h2 id="riepilogo-anteprima-titolo"></h2>
+      <div class="riepilogo-anteprima-azioni">
+        <button id="btn-scarica-riepilogo-pdf" type="button">Scarica PDF</button>
+        <button id="btn-stampa-riepilogo" type="button">Stampa</button>
+        <button id="btn-chiudi-riepilogo-anteprima" type="button">Chiudi</button>
+      </div>
+    </div>
+    <div id="riepilogo-anteprima-documento" class="riepilogo-anteprima-documento">
+      <div class="riepilogo-documento-inquadratura"></div>
+    </div>
+  </dialog>
 
   <div class="riepilogo-scroll-fisso" aria-label="Scorrimento orizzontale del calendario" tabindex="0">
     <div class="riepilogo-scroll-fisso-contenuto"></div>
@@ -229,6 +253,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261015-49"></script>
+  <script src="app.js?v=20261102-5"></script>
 </body>
 </html>

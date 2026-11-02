@@ -23,19 +23,47 @@ body {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+
+.app-brand-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
 }
 
 .app-version {
-  position: absolute;
-  top: -7px;
-  left: -8px;
   color: #9ca3af;
   font-size: 10px;
   line-height: 1;
 }
 
-.app-brand img {
+.btn-tema {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.btn-tema img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.btn-tema:focus-visible {
+  outline: 2px solid #8b00ff;
+  outline-offset: 2px;
+}
+
+.app-brand > img {
   width: 44px;
   height: 44px;
   object-fit: contain;
@@ -610,6 +638,10 @@ body {
   border: 2px solid #555;
   scrollbar-width: none;
   -ms-overflow-style: none;
+}
+
+.riepilogo-stampa-titolo {
+  display: none;
 }
 
 .riepilogo-tabella-scroll::-webkit-scrollbar {
@@ -1193,15 +1225,23 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
-.app-brand img {
+.app-brand > img {
   width: 58px;
   height: 48px;
 }
 
+.app-brand-controls {
+  gap: 3px;
+}
+
+.btn-tema,
+.btn-tema img {
+  width: 20px;
+  height: 20px;
+}
+
 .app-version {
-  top: -2px;
-  left: 55px;
-  font-size: 12px;
+  font-size: 10px;
 }
 
 .header-actions {
@@ -1266,14 +1306,49 @@ body {
 .header-actions .selettore-mese-riepilogo {
   flex: 0 1 92px;
   width: 92px;
-  height: 34px;
+  height: 42px;
 }
 
-.header-actions #riepilogo-mese-visibile,
-.header-actions #riepilogo-mese {
-  height: 34px;
+.app-header[data-tab="riepilogo"] .header-actions {
+  width: 190px;
+}
+
+.app-header[data-tab="riepilogo"] .header-actions > .riepilogo-controlli {
+  width: 190px;
+}
+
+.app-header[data-tab="riepilogo"] .header-actions .selettore-mese-riepilogo {
+  flex: 0 1 136px;
+  width: 136px;
+}
+
+.selettore-mese-valori {
+  display: flex;
+  height: 28px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  line-height: 1;
+}
+
+#riepilogo-mese-nome {
+  color: #ccc;
+  font-size: 20px;
+  font-weight: normal;
+  line-height: 24px;
+  margin-top: 8px;
+}
+
+.header-actions #riepilogo-mese-visibile {
+  height: 17px;
   padding: 4px 2px;
   font-size: 12px;
+}
+
+.header-actions #riepilogo-mese {
+  top: 0;
+  height: 42px;
+  padding: 0;
 }
 
 .app-header[data-tab="agenda"] .header-actions > .riepilogo-controlli,
@@ -1620,13 +1695,28 @@ main {
 
 .selettore-mese-riepilogo {
   width: min(190px, 60%);
-  height: 38px;
+  height: 42px;
 }
 
-#riepilogo-mese-visibile,
-#riepilogo-mese {
+#riepilogo-mese-visibile {
   width: 100%;
-  height: 38px;
+  height: 17px;
+  font-size: 15px;
+}
+
+.selettore-mese-valori {
+  height: 42px;
+}
+
+#riepilogo-mese-nome {
+  font-size: 20px;
+  line-height: 24px;
+}
+
+#riepilogo-mese {
+  top: 0;
+  width: 100%;
+  height: 42px;
   font-size: 15px;
 }
 
@@ -2302,6 +2392,579 @@ select:focus-visible {
 
   .lista-giorni-destinazione {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+body.light-mode {
+  background: #f5f2fa;
+  color: #292333;
+}
+
+body.light-mode main {
+  background: #f8f6fb;
+}
+
+body.light-mode .app-header {
+  background: #f0ebf6;
+  border-bottom-color: #7b2cbf;
+}
+
+body.light-mode .app-version,
+body.light-mode .save-status {
+  color: #625a6c;
+}
+
+body.light-mode #riepilogo-mese-nome {
+  color: #292333;
+}
+
+body.light-mode .tabs {
+  background: #e9e2f0;
+  border-color: #7b2cbf;
+}
+
+body.light-mode .tab {
+  color: #625a6c;
+}
+
+body.light-mode .tab.active,
+body.light-mode .tab:not(.active):hover {
+  color: #4b1f70;
+  background: transparent;
+}
+
+body.light-mode .ordinamento,
+body.light-mode .suggerimenti-intestazione,
+body.light-mode .popup-assenza-contenuto label {
+  color: #403749;
+}
+
+body.light-mode .ordinamento select,
+body.light-mode .dipendenti-giorno-sorgente select,
+body.light-mode .select-animato-trigger,
+body.light-mode .agenda-data-campo input,
+body.light-mode .riepilogo-controlli input,
+body.light-mode .app-header .riepilogo-controlli button,
+body.light-mode .dipendenti-toolbar > .dipendenti-giorno-controlli button,
+body.light-mode .dipendenti-toolbar #btn-salva-ordine,
+body.light-mode .agenda-naviga-giorno {
+  background: #fff;
+  border-color: #b9afc4;
+  color: #292333;
+}
+
+body.light-mode .select-animato-menu {
+  background: #fff;
+  border-color: #b9afc4;
+}
+
+body.light-mode .select-animato-opzione {
+  color: #292333;
+}
+
+body.light-mode .select-animato-opzione:hover,
+body.light-mode .select-animato-opzione:focus-visible {
+  background: #e9ddf4;
+}
+
+body.light-mode .dipendenti-toolbar > .dipendenti-giorno-controlli .giorni-sorgente-pulsanti button,
+body.light-mode .giorni-sorgente-pulsanti button {
+  background: #fff;
+  border-color: #b9afc4;
+}
+
+body.light-mode .dipendenti-toolbar > .dipendenti-giorno-controlli .giorni-sorgente-pulsanti button.programmazione-minoritaria,
+body.light-mode .giorni-sorgente-pulsanti button.programmazione-minoritaria {
+  background: var(--colore-programmazione, #cb78ff);
+}
+
+body.light-mode .dipendenti-toolbar > .dipendenti-giorno-controlli .giorni-sorgente-pulsanti button.programmazione-unica,
+body.light-mode .giorni-sorgente-pulsanti button.programmazione-unica {
+  background: #ff7777;
+}
+
+body.light-mode .dipendenti-toolbar > .dipendenti-giorno-controlli .giorno-sorgente,
+body.light-mode .giorno-destinazione.giorno-sorgente {
+  border-color: #8a6400;
+}
+
+body.light-mode .dipendenti-toolbar > .dipendenti-giorno-controlli button:disabled,
+body.light-mode .btn-salva-ordine:disabled {
+  background: #e3dfe8;
+  color: #726b79;
+}
+
+body.light-mode .dip-table,
+body.light-mode .dip-row td,
+body.light-mode .cell-orari,
+body.light-mode .cell-tot,
+body.light-mode .riepilogo-table td {
+  background: #fff;
+}
+
+body.light-mode .dip-row,
+body.light-mode .dip-row td,
+body.light-mode .riepilogo-table th,
+body.light-mode .riepilogo-table td {
+  border-color: #d3cbdc;
+}
+
+body.light-mode #dipendenti .cell-nome,
+body.light-mode #agenda .cell-nome,
+body.light-mode .cell-nome input,
+body.light-mode .nome-dipendente-testo,
+body.light-mode .riepilogo-nome-fisso {
+  color: #7026a5;
+}
+
+body.light-mode .turno input,
+body.light-mode .cell-nome input,
+body.light-mode #motivazione-assenza,
+body.light-mode .nuovo-suggerimento-area input {
+  background: transparent;
+  color: #292333;
+}
+
+body.light-mode .turno input::placeholder,
+body.light-mode .cell-nome input::placeholder {
+  color: #77707f;
+}
+
+body.light-mode .turno + .turno,
+body.light-mode #dipendenti .dip-row .turno + .turno,
+body.light-mode #agenda .dip-row .turno + .turno,
+body.light-mode .cell-tot .tot-valore + .tot-valore {
+  border-color: #d3cbdc;
+}
+
+body.light-mode .cell-tot .tot-valore,
+body.light-mode #agenda .cell-tot .tot-valore {
+  color: #806000;
+}
+
+body.light-mode .cell-tot .tot-valore.totale-assenza,
+body.light-mode #agenda .cell-tot .tot-valore.totale-negativo,
+body.light-mode .totale-assenza,
+body.light-mode .agenda-motivazione-assenza,
+body.light-mode .dettaglio-assenza-motivazione {
+  color: #c62828 !important;
+}
+
+body.light-mode .totale-positivo,
+body.light-mode .riepilogo-valore.totale-positivo {
+  color: #287a35;
+}
+
+body.light-mode .riepilogo-tabella-scroll {
+  background: #fff;
+  border-color: #c6bdcf;
+}
+
+body.light-mode .riepilogo-table th {
+  background: #e9e2f0;
+  color: #403749;
+}
+
+body.light-mode .riepilogo-table th.riepilogo-giorno-da-completare,
+body.light-mode .riepilogo-giorni-non-completati,
+body.light-mode .agenda-avviso-giorni {
+  color: #c62828;
+}
+
+body.light-mode .riepilogo-nome-fisso,
+body.light-mode .riepilogo-totale-fisso {
+  background: #fff !important;
+}
+
+body.light-mode .riepilogo-table th.riepilogo-nome-fisso,
+body.light-mode .riepilogo-table th.riepilogo-totale-fisso {
+  background: #e9e2f0 !important;
+}
+
+body.light-mode .riepilogo-totale-fisso,
+body.light-mode .riepilogo-table th.riepilogo-totale-fisso {
+  color: #806000;
+}
+
+body.light-mode .riepilogo-nome-fisso {
+  border-right-color: #7b2cbf !important;
+}
+
+body.light-mode .riepilogo-totale-fisso {
+  border-left-color: #7b2cbf !important;
+}
+
+body.light-mode .riepilogo-scroll-fisso {
+  background: #eee8f3;
+  border-color: #7b2cbf;
+}
+
+body.light-mode .btn-add,
+body.light-mode .riepilogo-import-export button,
+body.light-mode .popup-assenza-azioni button,
+body.light-mode .suggerimenti-intestazione button,
+body.light-mode .intestazione-copia-giorni button,
+body.light-mode .azioni-copia-giorni button,
+body.light-mode .nuovo-suggerimento-area button {
+  background: #e9e2f0;
+  border-color: #b9afc4;
+  color: #39284a;
+}
+
+body.light-mode .btn-add:hover,
+body.light-mode .riepilogo-import-export button:hover,
+body.light-mode .popup-assenza-azioni button:hover,
+body.light-mode .intestazione-copia-giorni button:hover {
+  background: #ded3e9;
+}
+
+body.light-mode .btn-salva-ordine,
+body.light-mode .nuovo-suggerimento-area button,
+body.light-mode .azioni-copia-giorni button {
+  background: #7b2cbf;
+  color: #fff;
+}
+
+body.light-mode .btn-salva-ordine.giorno-completato {
+  background: #d4af37;
+  color: #292333;
+}
+
+body.light-mode .dipendenti-toolbar > .dipendenti-giorno-controlli #btn-apri-copia-giorni {
+  background: #fff;
+  border-color: #b9afc4;
+  color: #292333;
+}
+
+body.light-mode .dipendenti-toolbar > .dipendenti-giorno-controlli #btn-apri-copia-giorni:disabled {
+  background: #e3dfe8;
+  color: #625a6c;
+}
+
+body.light-mode #agenda-data-visibile {
+  background: #fff;
+  border-color: #b9afc4;
+  color: #292333;
+}
+
+body.light-mode .btn-assente {
+  background: #f7e8c5;
+  border-color: #b58b30;
+  color: #4a3510;
+}
+
+body.light-mode .btn-elimina-turno,
+body.light-mode .suggerimento-elimina {
+  background: #f5dddd;
+  border-color: #d99;
+  color: #8f1d1d;
+}
+
+body.light-mode .popup-assenza-contenuto,
+body.light-mode .pannello-copia-giorni {
+  background: #fff;
+  border-color: #c6bdcf;
+  color: #292333;
+}
+
+body.light-mode .popup-assenza-contenuto h2 {
+  color: #806000;
+}
+
+body.light-mode #motivazione-assenza,
+body.light-mode .nuovo-suggerimento-area input,
+body.light-mode .dettaglio-assenza-testo,
+body.light-mode .suggerimento-testo {
+  background: #f5f2f8;
+  border-color: #c6bdcf;
+  color: #292333;
+}
+
+body.light-mode .suggerimenti-intestazione,
+body.light-mode .giorno-destinazione {
+  color: #403749;
+}
+
+body.light-mode .giorno-destinazione,
+body.light-mode .suggerimento-assenza {
+  background: #f5f2f8;
+  border-color: #c6bdcf;
+}
+
+body.light-mode .giorno-destinazione.programmazione-unica {
+  color: #c62828;
+}
+
+body.light-mode .giorno-destinazione.giorno-sorgente {
+  border-color: #8a6400;
+}
+
+body.light-mode .tab-toolbar-dipendenti button,
+body.light-mode #btn-salva-ordine {
+  border-color: #b9afc4;
+}
+
+body.light-mode #dipendenti .dip-row > .cell-nome,
+body.light-mode #dipendenti .dip-row > .cell-orari,
+body.light-mode #dipendenti .dip-row > .cell-tot,
+body.light-mode #agenda .dip-row > .cell-nome,
+body.light-mode #agenda .dip-row > .cell-orari,
+body.light-mode #agenda .dip-row > .cell-tot {
+  background: #fff !important;
+}
+
+body.light-mode #dipendenti .turno input,
+body.light-mode #agenda .turno input {
+  color: #292333 !important;
+}
+
+.riepilogo-anteprima {
+  width: min(96vw, 1200px);
+  max-width: none;
+  max-height: 92vh;
+  margin: auto;
+  padding: 16px;
+  overflow: hidden;
+  background: #f8f6fb;
+  border: 1px solid #8b00ff;
+  border-radius: 8px;
+  color: #292333;
+}
+
+.riepilogo-anteprima::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.riepilogo-anteprima-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.riepilogo-anteprima-barra h2 {
+  color: #4b1f70;
+  font-size: 18px;
+}
+
+.riepilogo-anteprima-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.riepilogo-anteprima-azioni button {
+  padding: 7px 10px;
+  border: 1px solid #b9afc4;
+  border-radius: 4px;
+  background: #e9e2f0;
+  color: #292333;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.riepilogo-anteprima-documento {
+  max-height: calc(92vh - 75px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 8px;
+  background: #d8d5dc;
+}
+
+.riepilogo-documento-inquadratura {
+  position: relative;
+  margin: 0 auto;
+}
+
+.riepilogo-documento-pagina {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 287mm;
+  min-height: 200mm;
+  padding: 5mm;
+  transform-origin: top left;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 24%);
+}
+
+.riepilogo-documento-titolo {
+  margin: 0 0 3mm;
+  color: #000;
+  font-size: 14pt;
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.riepilogo-documento-tabella {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.riepilogo-documento-tabella th,
+.riepilogo-documento-tabella td {
+  min-width: 0 !important;
+  padding: 1.2mm 0.4mm !important;
+  border: 0.2mm solid #888 !important;
+  background: #fff !important;
+  color: #000 !important;
+  font-size: 7pt !important;
+  line-height: 1.1;
+  text-align: center;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+
+.riepilogo-documento-tabella .riepilogo-nome-fisso {
+  position: static !important;
+  width: 30mm !important;
+  min-width: 30mm !important;
+  max-width: 30mm !important;
+  border-right: 0.5mm solid #555 !important;
+  text-align: left !important;
+}
+
+.riepilogo-documento-tabella .riepilogo-separatore-totale {
+  width: 3mm !important;
+  min-width: 3mm !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+.riepilogo-documento-tabella .riepilogo-totale-fisso {
+  position: static !important;
+  width: 20mm !important;
+  min-width: 20mm !important;
+  max-width: 20mm !important;
+  border-left: 0.5mm solid #555 !important;
+  font-weight: bold;
+}
+
+.riepilogo-documento-tabella .riepilogo-valore + .riepilogo-valore {
+  margin-top: 0.5mm;
+  padding-top: 0.5mm;
+  border-top: 0.2mm solid #aaa;
+}
+
+.riepilogo-documento-tabella .riepilogo-assenza,
+.riepilogo-documento-tabella .totale-negativo,
+.riepilogo-documento-tabella .totale-positivo {
+  color: #000 !important;
+}
+
+.riepilogo-documento-tabella .riepilogo-valore.riepilogo-assenza {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 7pt !important;
+  font-weight: normal;
+  line-height: 1.1;
+}
+
+.riepilogo-documento-tabella tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.riepilogo-documento-tabella thead {
+  display: table-header-group;
+}
+
+@media (max-width: 520px) {
+  .riepilogo-anteprima {
+    width: 100vw;
+    max-height: 100vh;
+    padding: 10px;
+  }
+
+  .riepilogo-anteprima-barra {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .riepilogo-anteprima-documento {
+    max-height: calc(100vh - 110px);
+  }
+
+  .riepilogo-documento-pagina {
+    width: 287mm;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 5mm;
+  }
+
+  html,
+  body {
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+    color: #000 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body > :not(#riepilogo-anteprima) {
+    display: none !important;
+  }
+
+  #riepilogo-anteprima {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .riepilogo-anteprima-barra {
+    display: none !important;
+  }
+
+  .riepilogo-anteprima-documento {
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .riepilogo-documento-pagina {
+    position: static !important;
+    width: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .riepilogo-documento-inquadratura {
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+  }
+
+  .riepilogo-documento-tabella {
+    width: 100% !important;
+    min-width: 0 !important;
   }
 }
 
