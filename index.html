@@ -7,9 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css?v=20261102-6">
+  <link rel="stylesheet" href="style.css?v=20261130-3">
   <link rel="icon" type="image/png" href="assets/icons/logo.png">
-  <link rel="apple-touch-icon" href="assets/icons/App%20Logo.png">
+  <link rel="apple-touch-icon" href="assets/icons/logo.png">
   <title>Agenda</title>
 </head>
 <body data-tab="agenda">
@@ -17,9 +17,9 @@
   <header class="app-header" data-tab="agenda">
     <div class="app-header-top">
       <div class="app-brand">
-        <img src="assets/icons/logo.png" alt="Logo Agenda">
+        <img id="logo-app" src="assets/icons/logonero.png" alt="Logo Agenda">
         <div class="app-brand-controls">
-          <span class="app-version">v.1.7</span>
+          <span class="app-version">v.1.8</span>
           <button id="btn-tema" class="btn-tema" type="button" aria-label="Attiva modalità chiara" title="Attiva modalità chiara">
             <img id="icona-tema" src="assets/icons/Dark.png" alt="">
           </button>
@@ -38,6 +38,9 @@
         </select>
       </div>
       <div class="header-actions">
+        <button id="btn-nota-giorno" class="btn-nota-giorno" type="button" aria-label="Nota del giorno" title="Nota del giorno" aria-haspopup="dialog" aria-controls="popup-nota">
+          <img src="assets/icons/Note.png" alt="">
+        </button>
         <button id="agenda-btn-completa-giorno" class="btn-salva-ordine" type="button">Segna giorno come completato</button>
         <div class="riepilogo-controlli">
           <button id="riepilogo-mese-precedente" type="button" aria-label="Mese precedente">&lt;</button>
@@ -158,6 +161,7 @@
           <tbody id="riepilogo-body"></tbody>
         </table>
       </div>
+      <section id="riepilogo-note" class="riepilogo-note" hidden aria-label="Note del mese"></section>
       <input id="file-importa-mese" type="file" accept="application/json,.json" hidden>
     </section>
   </main>
@@ -243,6 +247,26 @@
       </div>
     </div>
   </div>
+  <div id="popup-nota" class="popup-assenza" hidden>
+    <div class="popup-assenza-contenuto" role="dialog" aria-modal="true" aria-labelledby="popup-nota-titolo">
+      <h2 id="popup-nota-titolo">Nota</h2>
+      <label for="nota-testo">Nota</label>
+      <textarea id="nota-testo" rows="4" placeholder="Scrivi una nota..."></textarea>
+      <div class="suggerimenti-intestazione">
+        <strong>Suggerimenti</strong>
+        <button id="btn-aggiungi-suggerimento-nota" type="button" aria-label="Aggiungi suggerimento">+</button>
+      </div>
+      <div id="nuovo-suggerimento-nota-area" class="nuovo-suggerimento-area" hidden>
+        <input id="nuovo-suggerimento-nota" type="text" placeholder="Nuovo suggerimento">
+        <button id="btn-salva-suggerimento-nota" type="button">Salva</button>
+      </div>
+      <div id="lista-suggerimenti-note" class="lista-suggerimenti"></div>
+      <div class="popup-assenza-azioni">
+        <button id="btn-annulla-nota" type="button">Annulla</button>
+        <button id="btn-salva-nota" type="button">Salva</button>
+      </div>
+    </div>
+  </div>
   <div id="popup-dettaglio-assenza" class="popup-assenza" hidden>
     <div class="popup-assenza-contenuto" role="dialog" aria-modal="true" aria-labelledby="popup-dettaglio-titolo">
       <h2 id="popup-dettaglio-titolo">Dettaglio assenza</h2>
@@ -253,6 +277,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261102-5"></script>
+  <script src="app.js?v=20261130-3"></script>
 </body>
 </html>

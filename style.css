@@ -6,7 +6,7 @@
 
 body {
   font-family: Arial, sans-serif;
-  background: #1a1a1a;
+  background: #0d0d0d;
   color: #ffffff;
   min-height: 100vh;
 }
@@ -655,11 +655,31 @@ body {
 
 .riepilogo-table th,
 .riepilogo-table td {
+  position: relative;
   min-width: 72px;
   padding: 9px 8px;
   border: 1px solid #555;
   text-align: center;
   white-space: nowrap;
+}
+
+.riepilogo-table th.riepilogo-nome-fisso,
+.riepilogo-table td.riepilogo-nome-fisso {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+}
+
+.riepilogo-table th.riepilogo-totale-fisso,
+.riepilogo-table td.riepilogo-totale-fisso {
+  position: sticky;
+  right: 0;
+  z-index: 3;
+}
+
+.riepilogo-table th.riepilogo-nome-fisso,
+.riepilogo-table th.riepilogo-totale-fisso {
+  z-index: 4;
 }
 
 .riepilogo-table .riepilogo-separatore-totale {
@@ -685,7 +705,7 @@ body {
   z-index: 2;
   min-width: 125px !important;
   text-align: left !important;
-  background: #1a1a1a !important;
+  background: #0d0d0d !important;
   color: #b45cff;
   font-weight: bold;
   border-right: 2px solid #8b00ff !important;
@@ -700,7 +720,7 @@ body {
   right: 0;
   z-index: 2;
   min-width: 90px !important;
-  background: #1a1a1a !important;
+  background: #0d0d0d !important;
   color: #d4af37;
   font-weight: bold;
   border-left: 2px solid #8b00ff !important;
@@ -830,7 +850,7 @@ body {
   height: 14px;
   overflow-x: auto;
   overflow-y: hidden;
-  background: #1a1a1a;
+  background: #0d0d0d;
   border-top: 1px solid #8b00ff;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
@@ -891,7 +911,7 @@ textarea {
 }
 
 .app-header[data-tab="agenda"] #agenda-btn-completa-giorno {
-  transform: translateY(9px);
+  transform: none;
 }
 
 .agenda-naviga-giorno,
@@ -932,7 +952,7 @@ body[data-tab="riepilogo"] #riepilogo {
 .popup-assenza-contenuto {
   width: min(440px, 100%);
   padding: 18px;
-  background: #1a1a1a;
+  background: #0d0d0d;
   border: 2px solid #666;
   box-shadow: 0 8px 30px #000;
 }
@@ -950,7 +970,8 @@ body[data-tab="riepilogo"] #riepilogo {
   font-weight: bold;
 }
 
-#motivazione-assenza {
+#motivazione-assenza,
+#nota-testo {
   width: 100%;
   resize: vertical;
   padding: 8px;
@@ -1070,7 +1091,12 @@ html,
 body {
   width: 100%;
   height: 100%;
-  background: #000;
+  background-color: #000;
+  background-image: linear-gradient(
+    180deg,
+    rgb(139 0 255 / 10%),
+    rgb(202 175 55 / 10%)
+  );
 }
 
 body {
@@ -1089,7 +1115,7 @@ body {
   justify-content: stretch;
   align-content: start;
   padding: calc(env(safe-area-inset-top) + 6px) 10px 8px;
-  background: #000;
+  background: transparent;
   border-bottom: 2px solid #8b00ff;
 }
 
@@ -1271,6 +1297,50 @@ body {
   line-height: 1.1;
 }
 
+.app-header[data-tab="agenda"] .header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: auto;
+  min-width: 0;
+}
+
+.app-header[data-tab="agenda"] .header-actions > #agenda-btn-completa-giorno {
+  flex: 0 1 132px;
+  width: 132px;
+  min-width: 96px;
+}
+
+.app-header .header-actions > .btn-nota-giorno {
+  display: inline-flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-width: 32px;
+  height: 38px;
+  min-height: 38px;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.app-header .btn-nota-giorno img {
+  display: block;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.app-header[data-tab="dipendenti"] .btn-nota-giorno,
+.app-header[data-tab="riepilogo"] .btn-nota-giorno {
+  visibility: hidden;
+}
+
 .header-actions > .dipendenti-giorno-controlli {
   justify-self: end;
   align-items: center;
@@ -1436,7 +1506,7 @@ main {
   inset: var(--header-height) 0 var(--tabs-height);
   overflow: auto;
   overscroll-behavior: contain;
-  background: #000;
+  background: transparent;
 }
 
 .page {
@@ -1453,7 +1523,7 @@ main {
   padding: 7px 8px calc(env(safe-area-inset-bottom) + 5px);
   border-top: 2px solid #8b00ff;
   border-bottom: 0;
-  background: #000;
+  background: transparent;
 }
 
 .tab {
@@ -1653,7 +1723,7 @@ main {
   width: 100%;
   height: 100%;
   padding: 5px 8px;
-  background: #1a1a1a;
+  background: #0d0d0d;
   border: 1px solid #666;
   border-radius: 3px;
   color: #fff;
@@ -1772,7 +1842,7 @@ main {
 }
 
 .dip-row td {
-  background: #1a1a1a;
+  background: #0d0d0d;
 }
 
 .btn-assente {
@@ -1830,7 +1900,7 @@ main {
   width: max(100%, 155px);
   min-width: 155px;
   margin-left: min(0px, calc(100% - 155px));
-  background: #1a1a1a;
+  background: #0d0d0d;
 }
 
 #dipendenti .dip-row > .cell-nome,
@@ -1867,16 +1937,18 @@ main {
 }
 
 #agenda .turno-azioni {
+  position: relative;
   grid-area: azioni;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   min-height: 36px;
 }
 
 #agenda .btn-assente,
 #agenda .btn-elimina-turno,
-#agenda .btn-add-turno {
+#agenda .btn-add-turno,
+#agenda .btn-note-turno {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1889,13 +1961,15 @@ main {
 
 #agenda .btn-assente,
 #agenda .btn-elimina-turno,
-#agenda .btn-add-turno {
+#agenda .btn-add-turno,
+#agenda .btn-note-turno {
   width: 26px;
   height: 26px;
 }
 
 #agenda .btn-elimina-turno,
-#agenda .btn-add-turno {
+#agenda .btn-add-turno,
+#agenda .btn-note-turno {
   order: -1;
 }
 
@@ -1904,9 +1978,18 @@ main {
   transform: translateX(-15px);
 }
 
+#agenda .btn-note-turno {
+  position: absolute;
+  top: 50%;
+  left: calc(50% - 20.5px);
+  flex: 0 0 26px;
+  transform: translateY(-50%);
+}
+
 #agenda .btn-assente img,
 #agenda .btn-elimina-turno img,
-#agenda .btn-add-turno img {
+#agenda .btn-add-turno img,
+#agenda .btn-note-turno img {
   display: block;
   width: 100%;
   height: 100%;
@@ -1915,6 +1998,32 @@ main {
 
 #agenda .agenda-motivazione-assenza {
   grid-area: motivazione;
+}
+
+#agenda .btn-note-turno {
+  cursor: pointer;
+}
+
+.btn-nota-giorno {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  margin: 12px auto;
+  padding: 5px 12px;
+  border: 1px solid #666;
+  border-radius: 4px;
+  background: #2a2a2a;
+  color: #fff;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-nota-giorno img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
 }
 
 #dipendenti .dip-row .turno + .turno,
@@ -2396,16 +2505,17 @@ select:focus-visible {
 }
 
 body.light-mode {
-  background: #f5f2fa;
+  background-color: #f5f2fa;
+  background-image: none;
   color: #292333;
 }
 
 body.light-mode main {
-  background: #f8f6fb;
+  background: transparent;
 }
 
 body.light-mode .app-header {
-  background: #f0ebf6;
+  background: transparent;
   border-bottom-color: #7b2cbf;
 }
 
@@ -2419,7 +2529,7 @@ body.light-mode #riepilogo-mese-nome {
 }
 
 body.light-mode .tabs {
-  background: #e9e2f0;
+  background: transparent;
   border-color: #7b2cbf;
 }
 
@@ -2520,6 +2630,7 @@ body.light-mode .riepilogo-nome-fisso {
 body.light-mode .turno input,
 body.light-mode .cell-nome input,
 body.light-mode #motivazione-assenza,
+body.light-mode #nota-testo,
 body.light-mode .nuovo-suggerimento-area input {
   background: transparent;
   color: #292333;
@@ -2647,10 +2758,26 @@ body.light-mode #agenda-data-visibile {
   color: #292333;
 }
 
-body.light-mode .btn-assente {
+body.light-mode .btn-assente,
+body.light-mode .btn-note-turno,
+body.light-mode .btn-nota-giorno {
   background: #f7e8c5;
   border-color: #b58b30;
   color: #4a3510;
+}
+
+body.light-mode .btn-nota-giorno {
+  background: #fff;
+}
+
+body.light-mode .riepilogo-note {
+  border-color: #7b2cbf;
+  background: #fff;
+  color: #292333;
+}
+
+body.light-mode .riepilogo-note h2 {
+  color: #806000;
 }
 
 body.light-mode .btn-elimina-turno,
@@ -2798,6 +2925,64 @@ body.light-mode #agenda .turno input {
   text-transform: capitalize;
 }
 
+.riepilogo-documento-note {
+  margin-top: 4mm;
+  color: #000;
+  font-size: 8pt;
+}
+
+.riepilogo-note {
+  margin: 12px 0 8px;
+  padding: 10px 12px;
+  border-left: 3px solid #8b00ff;
+  background: #0d0d0d;
+  color: #fff;
+  font-size: 14px;
+}
+
+.riepilogo-note h2 {
+  margin-bottom: 6px;
+  color: #d4af37;
+  font-size: 16px;
+}
+
+.riepilogo-note ul {
+  padding-left: 0;
+  list-style: none;
+}
+
+.riepilogo-note li {
+  display: inline;
+  overflow-wrap: anywhere;
+}
+
+.riepilogo-note li + li::before {
+  content: " | ";
+  white-space: pre;
+}
+
+.riepilogo-documento-note h2 {
+  margin: 0 0 1.5mm;
+  font-size: 9pt;
+}
+
+.riepilogo-documento-note ul {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.riepilogo-documento-note li {
+  display: inline;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.riepilogo-documento-note li + li::before {
+  content: " | ";
+  white-space: pre;
+}
+
 .riepilogo-documento-tabella {
   width: 100%;
   min-width: 0;
@@ -2807,6 +2992,7 @@ body.light-mode #agenda .turno input {
 
 .riepilogo-documento-tabella th,
 .riepilogo-documento-tabella td {
+  position: relative;
   min-width: 0 !important;
   padding: 1.2mm 0.4mm !important;
   border: 0.2mm solid #888 !important;
@@ -2875,6 +3061,39 @@ body.light-mode #agenda .turno input {
   display: table-header-group;
 }
 
+.riepilogo-nota-marker {
+  color: #d40000;
+  font-size: 1.1em;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.riepilogo-table .riepilogo-nota-marker {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  cursor: pointer;
+}
+
+.riepilogo-documento-tabella .riepilogo-nota-marker {
+  position: absolute;
+  top: 0.2mm;
+  right: 0.6mm;
+  font-size: 9pt !important;
+  line-height: 1 !important;
+}
+
+.riepilogo-cella-con-nota {
+  cursor: default;
+}
+
+.btn-note-turno:focus-visible,
+.btn-nota-giorno:focus-visible,
+.riepilogo-nota-marker:focus-visible {
+  outline: 2px solid #8b00ff;
+  outline-offset: 2px;
+}
+
 @media (max-width: 520px) {
   .riepilogo-anteprima {
     width: 100vw;
@@ -2898,7 +3117,7 @@ body.light-mode #agenda .turno input {
 
 @media print {
   @page {
-    size: A4 landscape;
+    size: 297mm 210mm;
     margin: 5mm;
   }
 
@@ -2946,7 +3165,7 @@ body.light-mode #agenda .turno input {
 
   .riepilogo-documento-pagina {
     position: static !important;
-    width: auto !important;
+    width: 287mm !important;
     min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -2957,7 +3176,7 @@ body.light-mode #agenda .turno input {
   }
 
   .riepilogo-documento-inquadratura {
-    width: auto !important;
+    width: 287mm !important;
     height: auto !important;
     margin: 0 !important;
   }
@@ -2966,6 +3185,57 @@ body.light-mode #agenda .turno input {
     width: 100% !important;
     min-width: 0 !important;
   }
+
+  .riepilogo-documento-tabella .riepilogo-nota-marker {
+    font-size: 7pt !important;
+  }
+
+  html,
+  body,
+  #riepilogo-anteprima,
+  .riepilogo-anteprima-documento,
+  .riepilogo-documento-inquadratura,
+  .riepilogo-documento-pagina,
+  .riepilogo-documento-pagina * {
+    background-color: #fff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+}
+
+body:not(.light-mode) .ordinamento select,
+body:not(.light-mode) .col-giorno select,
+body:not(.light-mode) .col-giorno input[type="date"],
+body:not(.light-mode) .agenda-naviga-giorno,
+body:not(.light-mode) .dip-table th,
+body:not(.light-mode) .btn-add-turno:hover,
+body:not(.light-mode) .btn-add,
+body:not(.light-mode) .riepilogo-controlli button,
+body:not(.light-mode) .riepilogo-controlli input,
+body:not(.light-mode) .riepilogo-table th,
+body:not(.light-mode) .riepilogo-import-export button,
+body:not(.light-mode) .popup-assenza-azioni button,
+body:not(.light-mode) .suggerimenti-intestazione button,
+body:not(.light-mode) #motivazione-assenza,
+body:not(.light-mode) #nota-testo,
+body:not(.light-mode) .dettaglio-assenza-testo,
+body:not(.light-mode) .nuovo-suggerimento-area input,
+body:not(.light-mode) .suggerimento-testo,
+body:not(.light-mode) .dipendenti-giorno-sorgente select,
+body:not(.light-mode) .ordinamento .select-animato-trigger,
+body:not(.light-mode) .agenda-ordine .select-animato-trigger,
+body:not(.light-mode) .select-animato-menu,
+body:not(.light-mode) .dipendenti-toolbar #btn-salva-ordine,
+body:not(.light-mode) .dipendenti-toolbar > .dipendenti-giorno-controlli > button,
+body:not(.light-mode) .btn-nota-giorno,
+body:not(.light-mode) .intestazione-copia-giorni button,
+body:not(.light-mode) .giorno-destinazione {
+  background-color: #0d0d0d !important;
+}
+
+body:not(.light-mode) .agenda-naviga-giorno:hover,
+body:not(.light-mode) .btn-add:hover {
+  background-color: #1b1b1b !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

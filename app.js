@@ -3,12 +3,14 @@ const appHeader = document.querySelector('.app-header');
 const TEMA_STORAGE_KEY = 'oreLavoroTema';
 const btnTema = document.getElementById('btn-tema');
 const iconaTema = document.getElementById('icona-tema');
+const logoApp = document.getElementById('logo-app');
 const metaTema = document.querySelector('meta[name="theme-color"]');
 
 function aggiornaTema(tema) {
   const temaChiaro = tema === 'light';
   document.body.classList.toggle('light-mode', temaChiaro);
   iconaTema.src = temaChiaro ? 'assets/icons/Light.png' : 'assets/icons/Dark.png';
+  logoApp.src = temaChiaro ? 'assets/icons/logobianco.png' : 'assets/icons/logonero.png';
   btnTema.setAttribute('aria-label', `Attiva modalità ${temaChiaro ? 'scura' : 'chiara'}`);
   btnTema.title = `Attiva modalità ${temaChiaro ? 'scura' : 'chiara'}`;
   metaTema.content = temaChiaro ? '#f5f2fa' : '#000000';
@@ -268,12 +270,24 @@ const riepilogoMesePrecedente = document.getElementById('riepilogo-mese-preceden
 const riepilogoMeseSuccessivo = document.getElementById('riepilogo-mese-successivo');
 const riepilogoHead = document.getElementById('riepilogo-head');
 const riepilogoBody = document.getElementById('riepilogo-body');
+const riepilogoNote = document.getElementById('riepilogo-note');
 const riepilogoTabellaScroll = document.querySelector('.riepilogo-tabella-scroll');
 const riepilogoScrollFisso = document.querySelector('.riepilogo-scroll-fisso');
 const riepilogoScrollFissoContenuto = document.querySelector('.riepilogo-scroll-fisso-contenuto');
 const popupAssenza = document.getElementById('popup-assenza');
 const motivazioneAssenza = document.getElementById('motivazione-assenza');
 const listaSuggerimenti = document.getElementById('lista-suggerimenti');
+const popupNota = document.getElementById('popup-nota');
+const titoloPopupNota = document.getElementById('popup-nota-titolo');
+const notaTesto = document.getElementById('nota-testo');
+const btnAggiungiSuggerimentoNota = document.getElementById('btn-aggiungi-suggerimento-nota');
+const nuovoSuggerimentoNotaArea = document.getElementById('nuovo-suggerimento-nota-area');
+const nuovoSuggerimentoNota = document.getElementById('nuovo-suggerimento-nota');
+const btnSalvaSuggerimentoNota = document.getElementById('btn-salva-suggerimento-nota');
+const listaSuggerimentiNote = document.getElementById('lista-suggerimenti-note');
+const btnAnnullaNota = document.getElementById('btn-annulla-nota');
+const btnSalvaNota = document.getElementById('btn-salva-nota');
+const btnNotaGiorno = document.getElementById('btn-nota-giorno');
 const btnAggiungiSuggerimento = document.getElementById('btn-aggiungi-suggerimento');
 const nuovoSuggerimentoArea = document.getElementById('nuovo-suggerimento-area');
 const nuovoSuggerimento = document.getElementById('nuovo-suggerimento');
@@ -324,10 +338,15 @@ const CUSTOM_ORDER_KEY = 'ore-lavoro-ordine-personalizzato';
 const DAY_KEY = 'ore-lavoro-giorno';
 const AGENDA_DATE_KEY = 'ore-lavoro-data-agenda';
 const COMPLETED_DAYS_KEY = 'agenda-giorni-completati';
+const DAILY_NOTES_KEY = 'ore-lavoro-note-giornaliere';
+const NOTE_SUGGESTIONS_KEY = 'ore-lavoro-suggerimenti-note';
 let prossimoId = 1;
 let ordinePersonalizzato = [];
 let popupAssenzaContesto = null;
+let popupNotaContesto = null;
 let suggerimentiAssenza = [];
+let suggerimentiNote = [];
+let noteGiornaliere = {};
 let giorniCompletati = new Set();
 const SUGGESTIONS_KEY = 'workhour-suggerimenti-assenza';
 
@@ -347,8 +366,40 @@ try {
   console.error('Impossibile caricare i suggerimenti assenza:', error);
 }
 
+try {
+  const noteSalvate = JSON.parse(localStorage.getItem(DAILY_NOTES_KEY) || '{}');
+  if (noteSalvate && typeof noteSalvate === 'object' && !Array.isArray(noteSalvate)) {
+    noteGiornaliere = Object.fromEntries(Object.entries(noteSalvate).filter(([data, testo]) =>
+      /^\d{4}-\d{2}-\d{2}$/.test(data) && typeof testo === 'string'));
+  }
+} catch (error) {
+  console.error('Impossibile caricare le note giornaliere:', error);
+}
+
+try {
+  const suggerimentiNoteSalvati = JSON.parse(localStorage.getItem(NOTE_SUGGESTIONS_KEY) || '[]');
+  if (Array.isArray(suggerimentiNoteSalvati)) suggerimentiNote = suggerimentiNoteSalvati.filter(Boolean);
+} catch (error) {
+  console.error('Impossibile caricare i suggerimenti delle note:', error);
+}
+
 function salvaSuggerimentiAssenza() {
   localStorage.setItem(SUGGESTIONS_KEY, JSON.stringify(suggerimentiAssenza));
+}
+
+function salvaSuggerimentiNote() {
+  localStorage.setItem(NOTE_SUGGESTIONS_KEY, JSON.stringify(suggerimentiNote));
+}
+
+function salvaNoteGiornaliere() {
+  try {
+    localStorage.setItem(DAILY_NOTES_KEY, JSON.stringify(noteGiornaliere));
+    return true;
+  } catch (error) {
+    console.error('Impossibile salvare le note giornaliere:', error);
+    window.alert('La nota non è stata salvata su questo dispositivo.');
+    return false;
+  }
 }
 
 function renderSuggerimentiAssenza() {
@@ -415,6 +466,115 @@ function salvaAssenzaDaPopup() {
   chiudiPopupAssenza();
 }
 
+function renderSuggerimentiNote() {
+  listaSuggerimentiNote.innerHTML = '';
+  suggerimentiNote.forEach(suggerimento => {
+    const elemento = document.createElement('div');
+    elemento.className = 'suggerimento-assenza';
+    const usa = document.createElement('button');
+    usa.type = 'button';
+    usa.className = 'suggerimento-testo';
+    usa.textContent = suggerimento;
+    usa.addEventListener('click', () => {
+      notaTesto.value = suggerimento;
+      notaTesto.focus();
+    });
+    const elimina = document.createElement('button');
+    elimina.type = 'button';
+    elimina.className = 'suggerimento-elimina';
+    elimina.textContent = '×';
+    elimina.title = 'Elimina suggerimento';
+    elimina.setAttribute('aria-label', `Elimina suggerimento ${suggerimento}`);
+    elimina.addEventListener('click', () => {
+      if (!window.confirm(`Sei sicuro di voler eliminare il suggerimento "${suggerimento}"?`)) return;
+      suggerimentiNote = suggerimentiNote.filter(voce => voce !== suggerimento);
+      salvaSuggerimentiNote();
+      renderSuggerimentiNote();
+    });
+    elemento.append(usa, elimina);
+    listaSuggerimentiNote.appendChild(elemento);
+  });
+}
+
+function apriPopupNota(row, data) {
+  popupNotaContesto = { row, data };
+  const [, mese, giorno] = data.split('-');
+  const dataFormattata = `${giorno}/${mese}`;
+  if (row) {
+    titoloPopupNota.textContent = `Nota - ${row._dati.nome || 'Dipendente'} - ${dataFormattata}`;
+    notaTesto.value = row._dati.note?.[data] || '';
+  } else {
+    titoloPopupNota.textContent = `Nota del giorno - ${dataFormattata}`;
+    notaTesto.value = noteGiornaliere[data] || '';
+  }
+  nuovoSuggerimentoNotaArea.hidden = true;
+  nuovoSuggerimentoNota.value = '';
+  renderSuggerimentiNote();
+  popupNota.hidden = false;
+  notaTesto.focus();
+}
+
+function chiudiPopupNota() {
+  popupNota.hidden = true;
+  popupNotaContesto = null;
+}
+
+function salvaNotaDaPopup() {
+  if (!popupNotaContesto) return;
+  const { row, data } = popupNotaContesto;
+  const testo = notaTesto.value.trim();
+  if (row) {
+    row._dati.note = row._dati.note || {};
+    if (testo) row._dati.note[data] = testo;
+    else delete row._dati.note[data];
+    if (!salvaDipendenti(false)) {
+      window.alert('La nota non è stata salvata su questo dispositivo.');
+      return;
+    }
+    aggiornaAgenda();
+  } else {
+    if (testo) noteGiornaliere[data] = testo;
+    else delete noteGiornaliere[data];
+    if (!salvaNoteGiornaliere()) return;
+    aggiornaAgenda();
+    aggiornaRiepilogo();
+  }
+  chiudiPopupNota();
+}
+
+btnAggiungiSuggerimentoNota.addEventListener('click', () => {
+  nuovoSuggerimentoNotaArea.hidden = false;
+  nuovoSuggerimentoNota.focus();
+});
+
+btnSalvaSuggerimentoNota.addEventListener('click', () => {
+  const testo = nuovoSuggerimentoNota.value.trim();
+  if (!testo) {
+    nuovoSuggerimentoNota.focus();
+    return;
+  }
+  if (!suggerimentiNote.includes(testo)) {
+    suggerimentiNote.push(testo);
+    salvaSuggerimentiNote();
+    renderSuggerimentiNote();
+  }
+  notaTesto.value = testo;
+  nuovoSuggerimentoNota.value = '';
+  nuovoSuggerimentoNotaArea.hidden = true;
+  notaTesto.focus();
+});
+
+nuovoSuggerimentoNota.addEventListener('keydown', evento => {
+  if (evento.key === 'Enter') {
+    evento.preventDefault();
+    btnSalvaSuggerimentoNota.click();
+  }
+});
+
+btnAnnullaNota.addEventListener('click', chiudiPopupNota);
+btnSalvaNota.addEventListener('click', salvaNotaDaPopup);
+btnNotaGiorno.addEventListener('click', () => apriPopupNota(null, getDataAgenda()));
+
 function mostraMotivazioneAssenza(row, data, motivazione) {
   const [, mese, giorno] = data.split('-');
   const nome = row._dati.nome || 'Dipendente';
@@ -464,11 +624,27 @@ function aggiornaDatiDaImportazione(datiImportati) {
       : row._dati.giorni;
     row._dati.agenda = { ...row._dati.agenda, ...(importato.agenda || {}) };
     row._dati.assenze = { ...row._dati.assenze, ...(importato.assenze || {}) };
+    const noteImportate = importato.note && typeof importato.note === 'object' && !Array.isArray(importato.note)
+      ? Object.fromEntries(Object.entries(importato.note).filter(([data, testo]) =>
+        data.startsWith(`${mese}-`) && /^\d{4}-\d{2}-\d{2}$/.test(data) && typeof testo === 'string'))
+      : {};
+    row._dati.note = { ...row._dati.note, ...noteImportate };
     row._dati.inizializzato = importato.inizializzato !== false;
   });
   if (Array.isArray(datiImportati.suggerimenti)) {
     suggerimentiAssenza = [...new Set([...suggerimentiAssenza, ...datiImportati.suggerimenti])];
     salvaSuggerimentiAssenza();
+  }
+  if (Array.isArray(datiImportati.suggerimentiNote)) {
+    suggerimentiNote = [...new Set([...suggerimentiNote, ...datiImportati.suggerimentiNote])];
+    salvaSuggerimentiNote();
+  }
+  if (datiImportati.noteGiornaliere && typeof datiImportati.noteGiornaliere === 'object' &&
+    !Array.isArray(datiImportati.noteGiornaliere)) {
+    const noteImportate = Object.fromEntries(Object.entries(datiImportati.noteGiornaliere).filter(([data, testo]) =>
+      data.startsWith(`${mese}-`) && /^\d{4}-\d{2}-\d{2}$/.test(data) && typeof testo === 'string'));
+    noteGiornaliere = { ...noteGiornaliere, ...noteImportate };
+    salvaNoteGiornaliere();
   }
   if (Array.isArray(datiImportati.giorniCompletati)) {
     datiImportati.giorniCompletati
@@ -490,15 +666,19 @@ function esportaMese() {
     turni: row._dati.turni,
     giorni: row._dati.giorni,
     agenda: Object.fromEntries(Object.entries(row._dati.agenda).filter(([data]) => data.startsWith(`${mese}-`))),
-    assenze: Object.fromEntries(Object.entries(row._dati.assenze).filter(([data]) => data.startsWith(`${mese}-`)))
+    assenze: Object.fromEntries(Object.entries(row._dati.assenze).filter(([data]) => data.startsWith(`${mese}-`))),
+    note: Object.fromEntries(Object.entries(row._dati.note).filter(([data]) => data.startsWith(`${mese}-`)))
   }));
   const file = new Blob([JSON.stringify({
     formato: 'agenda-mese',
-    versione: 2,
+    versione: 3,
     mese,
     dipendenti,
+    noteGiornaliere: Object.fromEntries(Object.entries(noteGiornaliere)
+      .filter(([data]) => data.startsWith(`${mese}-`))),
     giorniCompletati: [...giorniCompletati].filter(data => data.startsWith(`${mese}-`)),
-    suggerimenti: suggerimentiAssenza
+    suggerimenti: suggerimentiAssenza,
+    suggerimentiNote
   }, null, 2)], { type: 'application/json' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(file);
@@ -509,6 +689,48 @@ function esportaMese() {
 
 function dataDaMese(mese, giorno) {
   return `${mese}-${String(giorno).padStart(2, '0')}`;
+}
+
+function raccogliNoteMese(mese) {
+  const note = [];
+  const righeDipendenti = [...dipBody.querySelectorAll('.dip-row')];
+  const ordineDipendenti = new Map(righeDipendenti.map((row, indice) => [row.dataset.id, indice]));
+  Object.entries(noteGiornaliere).forEach(([data, testo]) => {
+    if (data.startsWith(`${mese}-`) && typeof testo === 'string' && testo.trim()) {
+      note.push({ data, testo: testo.trim(), generale: true });
+    }
+  });
+  righeDipendenti.forEach(row => {
+    Object.entries(row._dati.note || {}).forEach(([data, testo]) => {
+      if (data.startsWith(`${mese}-`) && typeof testo === 'string' && testo.trim()) {
+        note.push({
+          data,
+          nome: row._dati.nome || 'Dipendente',
+          testo: testo.trim(),
+          generale: false,
+          ordine: ordineDipendenti.get(row.dataset.id)
+        });
+      }
+    });
+  });
+  return note.sort((a, b) => a.data.localeCompare(b.data) ||
+    Number(b.generale) - Number(a.generale) ||
+    (a.ordine ?? -1) - (b.ordine ?? -1));
+}
+
+function creaContenutoNote(note) {
+  const titolo = document.createElement('h2');
+  titolo.textContent = 'Note';
+  const elenco = document.createElement('ul');
+  note.forEach(nota => {
+    const elemento = document.createElement('li');
+    const giorno = Number(nota.data.slice(-2));
+    elemento.textContent = nota.generale
+      ? `${giorno} - ${nota.testo}`
+      : `${giorno} - ${nota.nome} - ${nota.testo}`;
+    elenco.appendChild(elemento);
+  });
+  return [titolo, elenco];
 }
 
 function minutiAgenda(row, data) {
@@ -629,6 +851,25 @@ function aggiornaRiepilogo() {
     th.textContent = String(giorno);
     const data = dataDaMese(riepilogoMese.value, giorno);
     th.dataset.data = data;
+    if (noteGiornaliere[data]) {
+      const indicatore = document.createElement('sup');
+      indicatore.className = 'riepilogo-nota-marker';
+      indicatore.textContent = '*';
+      indicatore.title = 'Modifica la nota generale del giorno';
+      indicatore.tabIndex = 0;
+      indicatore.setAttribute('role', 'button');
+      indicatore.addEventListener('click', evento => {
+        evento.stopPropagation();
+        apriPopupNota(null, data);
+      });
+      indicatore.addEventListener('keydown', evento => {
+        if (evento.key === 'Enter' || evento.key === ' ') {
+          evento.preventDefault();
+          apriPopupNota(null, data);
+        }
+      });
+      th.appendChild(indicatore);
+    }
     if (!giorniCompletati.has(data) && data <= getDataOggi()) {
       th.classList.add('riepilogo-giorno-da-completare');
     }
@@ -678,6 +919,26 @@ function aggiornaRiepilogo() {
         valore.textContent = minuti === 0 ? '0' : `${minuti > 0 ? '+' : ''}${minuti}`;
         td.appendChild(valore);
       });
+      if (row._dati.note?.[data]) {
+        td.classList.add('riepilogo-cella-con-nota');
+        const indicatore = document.createElement('sup');
+        indicatore.className = 'riepilogo-nota-marker';
+        indicatore.textContent = '*';
+        indicatore.title = `Modifica la nota di ${row._dati.nome || 'dipendente'} per il giorno ${giorno}`;
+        indicatore.tabIndex = 0;
+        indicatore.setAttribute('role', 'button');
+        indicatore.addEventListener('click', evento => {
+          evento.stopPropagation();
+          apriPopupNota(row, data);
+        });
+        indicatore.addEventListener('keydown', evento => {
+          if (evento.key === 'Enter' || evento.key === ' ') {
+            evento.preventDefault();
+            apriPopupNota(row, data);
+          }
+        });
+        td.appendChild(indicatore);
+      }
       tr.appendChild(td);
     }
     const totaleCell = document.createElement('td');
@@ -701,6 +962,10 @@ function aggiornaRiepilogo() {
     tr.append(separatoreTotale, totaleCell);
     riepilogoBody.appendChild(tr);
   });
+  const note = raccogliNoteMese(riepilogoMese.value);
+  riepilogoNote.replaceChildren();
+  riepilogoNote.hidden = note.length === 0;
+  if (note.length > 0) riepilogoNote.append(...creaContenutoNote(note));
   portaRiepilogoAlGiornoOggi();
   aggiornaBarraScorrimentoRiepilogo();
 }
@@ -717,6 +982,13 @@ function apriAnteprimaRiepilogo() {
   tabella.classList.remove('riepilogo-table');
   tabella.classList.add('riepilogo-documento-tabella');
   pagina.append(titolo, tabella);
+  const note = raccogliNoteMese(riepilogoMese.value);
+  if (note.length > 0) {
+    const noteDocumento = document.createElement('section');
+    noteDocumento.className = 'riepilogo-documento-note';
+    noteDocumento.append(...creaContenutoNote(note));
+    pagina.appendChild(noteDocumento);
+  }
   riepilogoDocumentoInquadratura.replaceChildren(pagina);
   riepilogoAnteprima.showModal();
   adattaAnteprimaDocumento();
@@ -774,8 +1046,12 @@ function preparaRighePdf(tabella) {
 function creaPdfRiepilogo() {
   const tabella = riepilogoDocumentoInquadratura.querySelector('.riepilogo-documento-tabella');
   if (!tabella) throw new Error('Documento di riepilogo non disponibile per il PDF.');
+  const indicatori = [...tabella.rows].map(riga => [...riga.cells].map(cella =>
+    Boolean(cella.querySelector('.riepilogo-nota-marker'))
+  ));
   const righe = preparaRighePdf(tabella);
   const intestazione = righe.shift();
+  const indicatoriIntestazione = indicatori.shift();
   const numeroGiorni = intestazione.filter((_, indice) =>
     tabella.rows[0].cells[indice]?.dataset.data
   ).length;
@@ -809,7 +1085,7 @@ function creaPdfRiepilogo() {
     comandi.push(`BT /F1 ${font} Tf ${xPt.toFixed(2)} ${baseline.toFixed(2)} Td <${codificaTestoPdf(testoAdattato)}> Tj ET`);
   };
 
-  const disegnaRiga = (celle, alto, intestazioneRiga = false) => {
+  const disegnaRiga = (celle, alto, intestazioneRiga = false, indicatoriRiga = []) => {
     let x = margine;
     celle.forEach((righeCella, indice) => {
       const larghezza = larghezze[indice] || 0;
@@ -828,6 +1104,9 @@ function creaPdfRiepilogo() {
           disegnaTesto(linea, x, primoAlto + indiceLinea * altezzaLinea, larghezza, intestazioneRiga ? 5 : fontSize);
         });
       }
+      if (indicatoriRiga[indice] && larghezza > 0) {
+        disegnaTesto('*', x + larghezza - 6, inizioRiga + 1.5, 5.6, 6);
+      }
       x += larghezza;
     });
     inizioRiga += alto;
@@ -837,11 +1116,11 @@ function creaPdfRiepilogo() {
     comandi = [];
     inizioRiga = margine + 10;
     disegnaTesto(titolo, margine, margine + 2, larghezzaTabella, 14);
-    disegnaRiga(intestazione, altezzaRigaIntestazione, true);
+    disegnaRiga(intestazione, altezzaRigaIntestazione, true, indicatoriIntestazione);
   };
 
   aggiungiIntestazionePagina();
-  righe.forEach(celle => {
+  righe.forEach((celle, indiceRiga) => {
     const celleAvvolte = celle.map((valori, indice) => {
       const larghezza = larghezze[indice] || 0;
       const limite = Math.max(1, Math.floor((larghezza * fattore - 2) / (fontSize * 0.53)));
@@ -868,8 +1147,55 @@ function creaPdfRiepilogo() {
       comandiPagine.push(comandi.join('\n'));
       aggiungiIntestazionePagina();
     }
-    disegnaRiga(celleAvvolte, altezza);
+    disegnaRiga(celleAvvolte, altezza, false, indicatori[indiceRiga]);
   });
+  const noteDocumento = raccogliNoteMese(riepilogoMese.value).map(nota => {
+    const giorno = Number(nota.data.slice(-2));
+    return nota.generale
+      ? `${giorno} - ${nota.testo}`
+      : `${giorno} - ${nota.nome} - ${nota.testo}`;
+  });
+  if (noteDocumento.length > 0) {
+    if (inizioRiga + 7 > altezzaUsabile + margine) {
+      comandiPagine.push(comandi.join('\n'));
+      aggiungiIntestazionePagina();
+    }
+    inizioRiga += 3;
+    disegnaTesto('NOTE', margine, inizioRiga, larghezzaTabella, 7);
+    inizioRiga += 4;
+    const testoNote = noteDocumento.join(' | ');
+    const limiteNota = Math.max(1, Math.floor((larghezzaTabella * fattore - 2) / (fontSize * 0.53)));
+    const linee = [];
+    let linea = '';
+    testoNote.split(/\s+/).forEach(parola => {
+      let restante = parola;
+      while (restante.length > limiteNota) {
+        if (linea) {
+          linee.push(linea);
+          linea = '';
+        }
+        linee.push(restante.slice(0, limiteNota));
+        restante = restante.slice(limiteNota);
+      }
+      const candidata = linea ? `${linea} ${restante}` : restante;
+      if (candidata.length > limiteNota && linea) {
+        linee.push(linea);
+        linea = restante;
+      } else {
+        linea = candidata;
+      }
+    });
+    if (linea) linee.push(linea);
+    linee.forEach(testoRiga => {
+      if (inizioRiga + altezzaLinea > altezzaUsabile + margine) {
+        comandiPagine.push(comandi.join('\n'));
+        aggiungiIntestazionePagina();
+        inizioRiga += 2;
+      }
+      disegnaTesto(testoRiga, margine, inizioRiga, larghezzaTabella);
+      inizioRiga += altezzaLinea + 0.4;
+    });
+  }
   comandiPagine.push(comandi.join('\n'));
 
   const oggetti = [];
@@ -884,7 +1210,7 @@ function creaPdfRiepilogo() {
 
   comandiPagine.forEach(contenuto => {
     const contenutoId = oggetti.length + 2;
-    aggiungiOggetto(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${(larghezzaPagina * fattore).toFixed(2)} ${(altezzaPagina * fattore).toFixed(2)}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contenutoId} 0 R >>`);
+    aggiungiOggetto(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${(larghezzaPagina * fattore).toFixed(2)} ${(altezzaPagina * fattore).toFixed(2)}] /Rotate 0 /Resources << /Font << /F1 3 0 R >> >> /Contents ${contenutoId} 0 R >>`);
     aggiungiOggetto(`<< /Length ${contenuto.length} >>\nstream\n${contenuto}\nendstream`);
   });
 
@@ -1909,6 +2235,23 @@ function creaTurnoAgenda(row, turno, container, data, indice, eliminabile = fals
     });
     azioni.appendChild(aggiungi);
   }
+  if (indice === 0) {
+    const btnNota = document.createElement('button');
+    btnNota.type = 'button';
+    btnNota.className = 'btn-note-turno';
+    btnNota.setAttribute('aria-haspopup', 'dialog');
+    btnNota.setAttribute('aria-controls', 'popup-nota');
+    const notaPresente = Boolean(row._dati.note?.[data]);
+    const etichettaNota = notaPresente ? 'Modifica nota' : 'Aggiungi nota';
+    btnNota.title = `${etichettaNota} per ${row._dati.nome || 'dipendente'}`;
+    btnNota.setAttribute('aria-label', `${etichettaNota} per ${row._dati.nome || 'dipendente'}`);
+    const immagineNota = document.createElement('img');
+    immagineNota.src = notaPresente ? 'assets/icons/NoteSi.png' : 'assets/icons/Note.png';
+    immagineNota.alt = '';
+    btnNota.appendChild(immagineNota);
+    btnNota.addEventListener('click', () => apriPopupNota(row, data));
+    azioni.appendChild(btnNota);
+  }
   div.append(inizio, separatore, fine, azioni, motivazione);
   return div;
 }
@@ -1919,6 +2262,8 @@ function aggiornaAgenda() {
   agendaSelettoreOrdinamento.value = selettoreOrdinamento.value;
   aggiornaSelettoreAnimato(agendaSelettoreOrdinamento);
   const data = getDataAgenda();
+  const iconaNotaGiorno = btnNotaGiorno.querySelector('img');
+  iconaNotaGiorno.src = noteGiornaliere[data] ? 'assets/icons/NoteSi.png' : 'assets/icons/Note.png';
 
   dipBody.querySelectorAll('.dip-row').forEach(row => {
     const agendaRow = document.createElement('tr');
@@ -1969,6 +2314,7 @@ function salvaDipendenti(aggiornaVista = true) {
     giorni: row._dati.giorni,
     agenda: row._dati.agenda,
     assenze: row._dati.assenze,
+    note: row._dati.note,
     inizializzato: row._dati.inizializzato
   }));
 
@@ -1977,8 +2323,10 @@ function salvaDipendenti(aggiornaVista = true) {
     aggiornaColoriGiorniCopia();
     if (aggiornaVista) aggiornaAgenda();
     aggiornaRiepilogo();
+    return true;
   } catch (error) {
     console.error('Impossibile salvare i dipendenti:', error);
+    return false;
   }
 }
 
@@ -2115,6 +2463,10 @@ function aggiungiDipendente(dati = {}) {
     giorni: dati.giorni && typeof dati.giorni === 'object' ? dati.giorni : {},
     agenda: dati.agenda && typeof dati.agenda === 'object' ? dati.agenda : {},
     assenze: dati.assenze && typeof dati.assenze === 'object' ? dati.assenze : {},
+    note: dati.note && typeof dati.note === 'object' && !Array.isArray(dati.note)
+      ? Object.fromEntries(Object.entries(dati.note).filter(([data, testo]) =>
+        /^\d{4}-\d{2}-\d{2}$/.test(data) && typeof testo === 'string'))
+      : {},
     inizializzato: dati.inizializzato !== false && Boolean(dati.turni && haOrari(dati.turni))
   };
 
