@@ -830,6 +830,7 @@ function impostaNomeSuRighe(elemento, nome, abbrevia = false) {
 
 function aggiornaRiepilogo() {
   if (!riepilogoMese || !riepilogoMese.value) return;
+  riepilogoTabellaScroll.classList.remove('riepilogo-pronto');
   aggiornaMeseRiepilogoVisibile();
   aggiornaAvvisoRiepilogoGiorniNonCompletati();
   const [anno, mese] = riepilogoMese.value.split('-').map(Number);
@@ -966,6 +967,7 @@ function aggiornaRiepilogo() {
   riepilogoNote.replaceChildren();
   riepilogoNote.hidden = note.length === 0;
   if (note.length > 0) riepilogoNote.append(...creaContenutoNote(note));
+  riepilogoTabellaScroll.classList.add('riepilogo-pronto');
   portaRiepilogoAlGiornoOggi();
   aggiornaBarraScorrimentoRiepilogo();
 }
@@ -2304,6 +2306,7 @@ function aggiornaAgenda() {
       osservatoreAltezzeTurniAgenda.observe(turno);
     });
   });
+  document.querySelector('#agenda .dip-table').classList.add('dati-pronti');
 }
 
 function salvaDipendenti(aggiornaVista = true) {
@@ -2541,6 +2544,7 @@ function aggiungiDipendente(dati = {}) {
   row.appendChild(tdOrari);
   row.appendChild(tdTot);
   dipBody.appendChild(row);
+  document.querySelector('#dipendenti .dip-table').classList.add('dati-pronti');
   tdOrari.querySelectorAll('.turno').forEach(turno => {
     osservatoreAltezzeTurniAgenda.observe(turno);
   });
